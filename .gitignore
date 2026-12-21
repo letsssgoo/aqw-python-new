@@ -180,5 +180,6 @@ daily_state.json
 daily_state_*.json
 CharSelect.cfg
 capture_logs/
+real-test/
 *.bak
 .opencode/

@@ -142,25 +142,29 @@ class Command:
     is_green_quest_var: Optional[bool] = None
     is_completed_before_var: Optional[bool] = None
 
-    # Pacing floors between two consecutive skill packets, in ms, measured from
-    # the previous packet of ANY kind.
+    # Pacing floors between two consecutive skill packets, in ms.
     #
-    # These are not arbitrary: they reproduce the envelope the original code was
-    # implicitly testing for, which the baseline capture proved safe (2 warnings
-    # / 803 casts / 605 s). Flattening them to a single 300 ms floor was tried
-    # and measured to fail badly (SKILL_ANALYSIS.md 3.6):
+    # The server has *two independent* action tracks, measured live on Twilly,
+    # Twig, Alteon and Yorumi on 2026-12-21 with the same Legion Revenant
+    # loadout (raw captures and analysis under ``real-test/``):
     #
-    #   transition   baseline      flat 300 ms floor
-    #   nz  -> nz    0.5% reject   42.3% reject
-    #   aa  -> nz    0%            11.1%
-    #   nz  -> aa    0.4%          11.1%
-    #   aa  -> aa    0%            0%
+    #   slots 1-5 at 700 / 850 / 950 ms -> "Please slow down. Last action was
+    #                                      too soon!" (the packet is rejected)
+    #   slots 1-5 at 1000 / 1050 / 1100 ms -> accepted on all four servers
+    #   slot 0 <-> slots 1-5 at ~0 ms -> second action silently dropped;
+    #                                     100 ms -> accepted both ways
+    #   slot 0 recast at 1000 ms -> silently dropped; 1203 ms -> accepted
     #
-    # So a real skill needs ~700 ms of clearance after the previous action,
-    # while the auto-attack ("aa", slot 0) only needs the ~300 ms the old code
-    # produced via its 200 ms sleep + 100 ms loop sleep. Slot 0's own 1161 ms
-    # cooldown is the real constraint on it, not pacing.
-    MIN_SKILL_GAP_MS: int = 700
+    # So slots 1-5 share one ~1 s server action cooldown, while slot 0
+    # (auto-attack) only obeys its own sAct cooldown. The old code used a
+    # single timestamp for both tracks, which made a main skill wait after an
+    # auto-attack and vice versa. 1050 ms leaves 50 ms of jitter headroom over
+    # the observed 1000 ms boundary; MIN_ACTION_GAP_MS only guards the server's
+    # same-tick silent drop between the two independent tracks.
+    MIN_SKILL_GAP_MS: int = 1050
+    MIN_ACTION_GAP_MS: int = 150
+    # Safety floor only: slot 0's own cooldown (sAct cd reduced by CDR, then
+    # Player.updateNextUse's latency allowance) is the real constraint.
     AUTO_ATTACK_MIN_GAP_MS: int = 300
     # Latency allowance handed to Player.updateNextUse -- see its docstring.
     CD_START_DELAY_MS: int = 200
@@ -198,6 +202,7 @@ class Command:
         from core.bot import Bot
         self.bot: Bot = bot
         self.last_skill_cast_ms: int = 0
+        self.last_auto_attack_cast_ms: int = 0
         #: Set by ``_socket_enhancement``: True only when the worn item's
         #: enhancement id actually changed to the requested one after the
         #: packet.  False means "sent, could not confirm" -- never "applied".
@@ -2009,12 +2014,13 @@ class Command:
             target_monsters (str): Target filter, ``*`` for any or comma-separated list.
             hunt (bool): When True, jump to the monster before casting.
             skill_mode (SkillType): Defines which types of skills (buff, attack, all, none) can be used.
-            reload_delay (int): Pacing floor in milliseconds before a non-zero
-                slot may fire again after the previous packet. This used to be a
-                global "reload gate" armed by every cast and read only by
-                non-zero slots; it is kept, because removing it was measured to
-                get 42% of casts rejected as "too soon" (see class constants).
-                Slot 0 ignores it and uses AUTO_ATTACK_MIN_GAP_MS instead.
+            reload_delay (int): Pacing floor in milliseconds before another
+                slot 1-5 may fire after the previous slot 1-5 packet. Those
+                slots share one server-side action cooldown (measured ~1 s),
+                so they must also share one timestamp. Slot 0 is independent:
+                it ignores ``reload_delay`` and uses its own timestamp plus
+                AUTO_ATTACK_MIN_GAP_MS, with only MIN_ACTION_GAP_MS guarding
+                the server's same-tick drop between the two tracks.
             buff_only (bool): Shorthand for ``skill_mode=SkillMode.BUFF_ONLY``.
                 When True it wins over ``skill_mode``.
 
@@ -2040,9 +2046,10 @@ class Command:
         # skill.max_targets coerces the payload's `tgtMax: null` (which the
         # item/scroll slot sends) to 1 instead of raising int(None).
         max_target = skill.max_targets
-        # Which pacing floor governs this slot -- see the class constants for
-        # why slot 0 (auto-attack) gets a much shorter one than real skills.
-        gap_ms = self.AUTO_ATTACK_MIN_GAP_MS if index == 0 else reload_delay
+        # Which pacing track governs this slot -- see the class constants for
+        # why slot 0 (auto-attack) is independent from slots 1-5.
+        auto_attack = index == 0
+        gap_ms = self.AUTO_ATTACK_MIN_GAP_MS if auto_attack else reload_delay
 
         packet_sent = False
 
@@ -2104,7 +2111,7 @@ class Command:
             if not final_ids:
                 return False
 
-            await self._pace_skill_cast(gap_ms)
+            await self._pace_skill_cast(gap_ms, auto_attack=auto_attack)
             if index == 5:
                 # The scroll id comes from bot.scroll_id, set by equip_scroll().
                 self.bot.use_scroll(final_ids, max_target)
@@ -2121,14 +2128,14 @@ class Command:
             # equipped the slot keeps the old class-skill packet.
             item_slot = index == 5 and bool(self.bot.scroll_id)
             if skill.target == "f":
-                await self._pace_skill_cast(gap_ms)
+                await self._pace_skill_cast(gap_ms, auto_attack=auto_attack)
                 if item_slot:
                     self.bot.use_potion(self.bot.scroll_id)
                 else:
                     self.bot.use_skill_to_player(index, max_target)
                 packet_sent = True
             if skill.target == "s":
-                await self._pace_skill_cast(gap_ms)
+                await self._pace_skill_cast(gap_ms, auto_attack=auto_attack)
                 if item_slot:
                     self.bot.use_potion(self.bot.scroll_id)
                 else:
@@ -2145,28 +2152,69 @@ class Command:
         # code spent sleeping here is now the explicit start_delay_ms inside
         # updateNextUse, so server-side timing is unchanged but this coroutine
         # returns immediately and the scheduler can line up the next cast.
-        self._mark_skill_cast()
+        self._mark_skill_cast(auto_attack=auto_attack)
         self.bot.player.updateNextUse(index, start_delay_ms=self.CD_START_DELAY_MS)
         return True
 
-    async def _pace_skill_cast(self, min_gap_ms: int) -> None:
-        """Hold the loop until ``min_gap_ms`` elapsed since the previous cast.
+    def _now_ms(self) -> int:
+        """Wall-clock milliseconds, the unit the pacing timestamps use."""
+        return int(round(datetime.now().timestamp() * 1000))
 
-        This is a *floor*, not a fixed delay: if the last cast was already long
-        ago the coroutine returns immediately. The server's backoff
-        (``Bot.spam_backoff_ms``) is added on top so a "slow down" warning
-        actually slows the bot down -- the old ``skill_delay_ms`` counter was
-        incremented but never read by anything, so it never could.
+    def _pacing_state(self, *, auto_attack: bool) -> tuple[int, int]:
+        """Return ``(last_cast_ms, backoff_ms)`` for one server track.
+
+        Slot 0 is deliberately isolated: it has its own timestamp and the
+        server's "slow down" backoff only belongs to the shared slots 1-5
+        track (a rejected main skill must not slow the auto-attack down).
         """
-        now = int(round(datetime.now().timestamp() * 1000))
-        wait = min_gap_ms + max(0, getattr(self.bot, "spam_backoff_ms", 0)) \
-               - (now - self.last_skill_cast_ms)
+        if auto_attack:
+            return getattr(self, "last_auto_attack_cast_ms", 0), 0
+        return (self.last_skill_cast_ms,
+                max(0, getattr(self.bot, "spam_backoff_ms", 0)))
+
+    def _pacing_wait_ms(self, min_gap_ms: int, *, auto_attack: bool) -> int:
+        """How long the given track must still wait before sending."""
+        now = self._now_ms()
+        last, backoff = self._pacing_state(auto_attack=auto_attack)
+        track = max(0, min_gap_ms + backoff - (now - last))
+        other = (self.last_skill_cast_ms if auto_attack
+                 else getattr(self, "last_auto_attack_cast_ms", 0))
+        cross = max(0, self.MIN_ACTION_GAP_MS - (now - other))
+        return max(track, cross)
+
+    def skill_pacing_wait_ms(self, index: int,
+                             reload_delay: int = MIN_SKILL_GAP_MS) -> int:
+        """Pacing wait for ``index`` on its own track, without sleeping.
+
+        ``use_next_skill`` uses this to avoid sleeping through an
+        auto-attack that is about to come off cooldown.
+        """
+        auto_attack = int(index) == 0
+        gap = self.AUTO_ATTACK_MIN_GAP_MS if auto_attack else reload_delay
+        return self._pacing_wait_ms(gap, auto_attack=auto_attack)
+
+    async def _pace_skill_cast(self, min_gap_ms: int, *,
+                               auto_attack: bool = False) -> None:
+        """Hold the loop until ``min_gap_ms`` elapsed on the chosen track.
+
+        This is a *floor*, not a fixed delay: if the last cast on that track
+        was already long ago the coroutine returns immediately. The server's
+        backoff (``Bot.spam_backoff_ms``) is added on top of the slots 1-5
+        track so a "slow down" warning actually slows the bot down -- the old
+        ``skill_delay_ms`` counter was incremented but never read by anything,
+        so it never could. Slot 0 never receives that backoff.
+        """
+        wait = self._pacing_wait_ms(min_gap_ms, auto_attack=auto_attack)
         if wait > 0:
             await self.sleep(wait)
 
-    def _mark_skill_cast(self) -> None:
-        """Record the moment the most recent skill packet went out."""
-        self.last_skill_cast_ms = int(round(datetime.now().timestamp() * 1000))
+    def _mark_skill_cast(self, *, auto_attack: bool = False) -> None:
+        """Record the moment the most recent packet went out on one track."""
+        now = self._now_ms()
+        if auto_attack:
+            self.last_auto_attack_cast_ms = now
+        else:
+            self.last_skill_cast_ms = now
 
     @check_alive
     async def use_next_skill(self,
@@ -2177,12 +2225,17 @@ class Command:
                              reload_delay: int = MIN_SKILL_GAP_MS) -> bool:
         """Cast whichever listed skill is ready, instead of round-robining.
 
-        The old templates advanced one position per iteration no matter what,
-        so 1096 of 1899 attempts in the baseline run bounced off a cooldown and
-        the 1.5 s skill was starved by 6-12 s skills holding rotation slots.
-        This picks from the ready set instead, and when *nothing* is ready it
-        sleeps exactly until the earliest cooldown expires rather than polling
-        on a blind delay.
+        Slots 1-5 are scheduled against their own cooldowns plus the shared
+        ~1 s server action cooldown. Slot 0 is scheduled separately: when it is
+        in ``skill_list`` and off cooldown it is sent immediately, even while
+        every main skill is still ready, because the server keeps its own
+        cooldown separate from the main skill cooldown.
+
+        The scheduler also avoids sleeping through an imminent auto-attack:
+        if a main skill is ready but the shared pacing floor has not elapsed
+        yet, and slot 0 comes off cooldown sooner, it sleeps only until the
+        auto-attack is due and returns False so the caller's next iteration
+        sends it.
 
         Args:
             skill_list (list[int]): Candidate slots. Duplicates such as the
@@ -2191,31 +2244,58 @@ class Command:
         Returns:
             bool: True only when a packet was actually sent.
         """
-        ready: list[int] = []
-        soonest: Optional[float] = None
-        for slot in dict.fromkeys(skill_list):
+        slots = list(dict.fromkeys(skill_list))
+        if not slots:
+            await self.sleep(100)
+            return False
+
+        auto_attack = 0 in slots
+        main_slots = [slot for slot in slots if slot != 0]
+
+        aa_wait: Optional[float] = None
+        if auto_attack and self.check_is_skill_safe(0):
+            aa_wait = self.bot.player.skill_ready_in_ms(0)
+            if aa_wait <= 0:
+                if await self.use_skill(0, target_monsters, hunt, skill_mode,
+                                        reload_delay):
+                    return True
+
+        ready_main: list[int] = []
+        soonest_main_cd: Optional[float] = None
+        for slot in main_slots:
             if not self.check_is_skill_safe(slot):
                 continue
             wait = self.bot.player.skill_ready_in_ms(slot)
             if wait <= 0:
-                ready.append(slot)
-            elif soonest is None or wait < soonest:
-                soonest = wait
+                ready_main.append(slot)
+            elif soonest_main_cd is None or wait < soonest_main_cd:
+                soonest_main_cd = wait
 
-        if not ready:
-            await self.sleep(max(20, min(soonest if soonest is not None else 100.0, 500.0)))
+        main_gap_wait = (self._pacing_wait_ms(reload_delay, auto_attack=False)
+                         if main_slots else 0)
+
+        if ready_main and main_gap_wait <= 0:
+            # Rarest cooldown first: a long-cooldown skill starts its long
+            # timer as early as possible, and the short-cooldown slot fills
+            # the gaps left.
+            slot = max(ready_main,
+                       key=lambda s: self.bot.player.effective_cd_ms(s))
+            if await self.use_skill(slot, target_monsters, hunt, skill_mode,
+                                    reload_delay):
+                return True
+            # Ready but refused: back off so the caller's loop cannot spin.
+            await self.sleep(100)
             return False
 
-        # Rarest cooldown first: a long-cooldown skill starts its long timer as
-        # early as possible, and the short-cooldown slot fills the gaps left.
-        slot = max(ready, key=lambda s: self.bot.player.effective_cd_ms(s))
-        if await self.use_skill(slot, target_monsters, hunt, skill_mode, reload_delay):
-            return True
-
-        # Ready but refused (no target in the cell, filtered by skill_mode, or
-        # the player died mid-call): back off so the same slot cannot spin the
-        # caller's loop at full speed.
-        await self.sleep(100)
+        waits: list[float] = []
+        if auto_attack and aa_wait is not None and aa_wait > 0:
+            waits.append(aa_wait)
+        if ready_main and main_gap_wait > 0:
+            waits.append(main_gap_wait)
+        if soonest_main_cd is not None:
+            waits.append(soonest_main_cd)
+        wait_ms = min(waits) if waits else 100.0
+        await self.sleep(max(20, min(wait_ms, 500.0)))
         return False
 
     @check_alive

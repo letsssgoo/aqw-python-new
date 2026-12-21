@@ -8,7 +8,7 @@ from colorama import Fore
 import json
 from core.utils import normalize
 from model.inventory import ItemInventory, ItemType
-from model.aura import Aura
+from model.aura import Aura, add_auras, remove_aura
 from model.faction import Faction
 from model.monster import Monster
 from model.stats import MAX_COOLDOWN_REDUCTION, PlayerStats
@@ -61,8 +61,10 @@ class Player:
         self.ISDEAD: bool = False
         self.MAX_HP: int = 9999
         self.MAX_MP: int = 100
+        self.MAX_SP: int = 0
         self.CURRENT_HP: int = 9999
         self.MANA: int = 100
+        self.CURRENT_SP: int = 0
         self.IS_IN_COMBAT: bool = False
         self.X: int = 0
         self.Y: int= 0
@@ -365,22 +367,10 @@ class Player:
         return [self.CELL, self.PAD]
 
     def addAura(self, auras:list):
-        for aura in auras:
-            is_new = aura.get('isNew', False)
-            name = normalize(aura.get('nam'))
-            if is_new:
-                self.AURAS.append(Aura(aura))
-            else:
-                for existing_aura in self.AURAS:
-                    if existing_aura.name == name:
-                        existing_aura.refresh(aura.get('dur', 0))
+        add_auras(self.AURAS, auras)
     
     def removeAura(self, auraName: str):
-        normalized_name = normalize(auraName)
-        for aura in self.AURAS[:]:
-            if aura.name == normalized_name:
-                self.AURAS.remove(aura)
-                break
+        remove_aura(self.AURAS, auraName)
     
     def removeAllAuras(self):
         self.AURAS: list[Aura] = []
@@ -406,7 +396,37 @@ class Player:
         return self.last_target
     
     def setIsInCombat(self, player_state: int):
-        self.IS_IN_COMBAT = True if player_state == 2 else False
+        try:
+            self.IS_IN_COMBAT = int(player_state) == 2
+        except (TypeError, ValueError):
+            pass
+
+    def update_status(self, data: dict):
+        if not isinstance(data, dict):
+            return
+        if data.get("intHP") not in (None, ""):
+            self.CURRENT_HP = int(data["intHP"])
+        if data.get("intHPMax") not in (None, ""):
+            self.MAX_HP = int(data["intHPMax"])
+        if data.get("intMP") not in (None, ""):
+            self.MANA = int(data["intMP"])
+        if data.get("intMPMax") not in (None, ""):
+            self.MAX_MP = int(data["intMPMax"])
+        if data.get("intSP") not in (None, ""):
+            self.CURRENT_SP = int(data["intSP"])
+        if data.get("intSPMax") not in (None, ""):
+            self.MAX_SP = int(data["intSPMax"])
+        if data.get("intState") not in (None, ""):
+            self.setIsInCombat(data["intState"])
+
+    def apply_hp_change(self, hp: int):
+        delta = int(hp or 0)
+        if not delta:
+            return
+        new_hp = self.CURRENT_HP - delta
+        if self.MAX_HP:
+            new_hp = min(self.MAX_HP, new_hp)
+        self.CURRENT_HP = max(0, new_hp)
     
     def addFaction(self, faction: Faction) -> None:
         """Track a faction, or refresh the one already tracked.

@@ -920,6 +920,53 @@ class Bot:
             self.auto_relogin = False
             self.stop_bot()
 
+    def _ct_player_target(self, t_inf: str):
+        if not t_inf.startswith("p:"):
+            return None
+        player_id = t_inf.split(":", 1)[1]
+        if self.username_id is not None and str(self.username_id) == player_id:
+            return self.player
+        for entry in self.player_in_area:
+            if str(entry.id) == player_id:
+                return entry
+        return None
+
+    def _apply_hp_change_to_ref(self, t_inf: str, hp: int):
+        delta = int(hp or 0)
+        if not delta or not t_inf:
+            return
+        if t_inf.startswith("m:"):
+            mon_id = t_inf.split(":", 1)[1]
+            for mon in self.monsters:
+                if mon.mon_map_id == mon_id:
+                    mon.apply_hp_change(delta)
+                    return
+            return
+        target = self._ct_player_target(t_inf)
+        if target is not None:
+            target.apply_hp_change(delta)
+
+    def _apply_ct_aura(self, action: dict):
+        if not isinstance(action, dict):
+            return
+        action_cmd = action.get("cmd") or ""
+        if action_cmd not in ("aura+", "aura-"):
+            return
+        t_inf = str(action.get("tInf") or "")
+        target = None
+        if t_inf.startswith("m:"):
+            mon_id = t_inf.split(":", 1)[1]
+            target = next((mon for mon in self.monsters
+                           if mon.mon_map_id == mon_id), None)
+        elif t_inf.startswith("p:"):
+            target = self._ct_player_target(t_inf)
+        if target is None:
+            return
+        if action_cmd == "aura+":
+            target.addAura(action.get("auras") or [])
+        else:
+            target.removeAura((action.get("aura") or {}).get("nam"))
+
     async def handle_server_response(self, msg):
         # The stall detector and the heartbeat read these two: one timestamp and
         # one counter per inbound packet, which is as cheap as a liveness signal
@@ -1029,37 +1076,25 @@ class Bot:
             elif cmd == "mtls":
                 for mon in self.monsters:
                     if mon.mon_map_id == str(data["id"]):
-                        mon.is_alive = int(data["o"].get("intState", mon.is_alive)) > 0
-                        mon.current_hp = int(data["o"].get("intHP", mon.current_hp))
+                        mon.update_status(data.get("o") or {})
                         break
             # on player spwaned in map
             elif cmd == "uotls":
-                if str(data['unm']) == str(self.player.USER):
-                    self.player.MAX_HP = int(data['o'].get('intHPMax', self.player.MAX_HP))
-                    self.player.MANA = int(data['o'].get('intMP', self.player.MANA))
-                    self.player.setIsInCombat(data["o"].get("intState"))
-                    if self.player.IS_IN_COMBAT == False:
-                        self.player.setLastTarget(None)
-                    # Keep our own entry in ``player_in_area`` in step with the
-                    # rest of the party.  It is built once when the map loads
-                    # and nothing else touched it, so a support check that read
-                    # it never saw us drop below the heal line.
+                if str(data['unm']).lower() == str(self.player.USER).lower():
+                    self.player.update_status(data.get('o') or {})
                     for _entry in self.player_in_area:
                         if _entry.str_username.lower() == str(self.player.USER).lower():
-                            for _key, _attr in (("intHP", "int_hp"),
-                                                ("intHPMax", "int_hp_max"),
-                                                ("intMP", "int_mp"),
-                                                ("intMPMax", "int_mp_max")):
-                                if _key in data["o"]:
-                                    setattr(_entry, _attr, int(data["o"][_key]))
+                            _entry.updateDataPlayer(data.get('o') or {})
                             break
+                    if self.player.IS_IN_COMBAT == False:
+                        self.player.setLastTarget(None)
                 else:
                     player_name: str = data['unm']
                     player_found = False
                     for player in self.player_in_area:
                         if player_name.lower() == player.str_username.lower():
                             player_found = True
-                            player.updateDataPlayer(data["o"])
+                            player.updateDataPlayer(data.get("o") or {})
                             break
                     if not player_found:
                         self.player_in_area.append(PlayerArea(data["o"]))
@@ -1095,94 +1130,97 @@ class Bot:
                 if sta.get("$cmc") is not None:
                     self.player.ManaCost = sta["$cmc"]
             elif cmd == "ct":
-                anims = data.get("anims")
                 a = data.get("a")
                 m = data.get("m")
                 p = data.get("p")
                 sarsa = data.get("sarsa")
                 sara = data.get("sara")
-                if anims:
-                    for anim in anims:
-                        if anim["cInf"] == f"p:{self.username_id}":
-                            animStr: str = anim.get("animStr")
-                            strl: str = anim.get("strl", "")
-                            
-                # update player status
-                if p:
-                    player = p.get(self.username)
-                    if player:
-                        self.player.CURRENT_HP = player.get("intHP", self.player.CURRENT_HP)
-                        self.player.MANA = player.get("intMP", self.player.MANA)
-                        # self.player.IS_IN_COMBAT = int(player.get("intState", self.player.IS_IN_COMBAT)) == 2
-                        self.player.setIsInCombat(player.get("intState"))
-                
-                # update monsters status
-                if m:
-                    for mon_map_id, mon_condition in m.items():
-                        for mon in self.monsters:
-                            if mon.mon_map_id == mon_map_id:
-                                mon.current_hp = int(mon_condition.get("intHP", mon.current_hp))
-                                mon.is_alive = mon.current_hp > 0
-                                # print(f"[{datetime.now().strftime('%H:%M:%S')}] Monster {mon.mon_name} ({mon.mon_map_id}) HP: {mon.current_hp}, Alive: {mon.is_alive}")
-                            
+
                 # update auras
                 if a:
                     for action in a:
-                        tInf = action.get('tInf')
-                        action_cmd = action.get('cmd')
+                        self._apply_ct_aura(action)
 
-                        # update aura for monster
-                        if tInf.startswith('m'):
-                            for mon in self.monsters:
-                                if f"m:{mon.mon_map_id}" == tInf:
-                                    if 'aura+' in action_cmd:
-                                        mon.addAura(action.get('auras', []))
-                                    elif 'aura-' in action_cmd:
-                                        removed_aura = action.get('aura', {}).get('nam')
-                                        mon.removeAura(removed_aura) 
-                        
-                        # update aura for player
-                        if self.username_id in tInf:
-                            if 'aura+' in action_cmd:
-                                self.player.addAura(action.get('auras', []))
-                            elif 'aura' in action_cmd:
-                                removed_aura = action.get('aura', {}).get('nam')
-                                self.player.removeAura(removed_aura)
                 if sarsa:
                     for sarsaElm in sarsa:
-                        if sarsaElm["cInf"] == f"p:{self.username_id}":
-                            for aSarsa in sarsaElm["a"]:
-                                sarsaType = aSarsa["type"]
-                                sarsaTarget = aSarsa["tInf"]
-                                sarsaActRef = aSarsa["actRef"]
-                                self.debug(Fore.GREEN + "skill casted: " + sarsaActRef + Fore.WHITE)
-                                if "m" in sarsaTarget:
-                                    self.debug(Fore.BLUE + f"[SARSA] [{sarsaType.upper()}] {aSarsa['hp']} DMG to {sarsaTarget}" + Fore.WHITE)
-                                    if self.battle_analyzer:
-                                        self.battle_analyzer_total_damage += aSarsa['hp']
-                                        now = datetime.now()
-                                        if (now - self.battle_analyzer_last_print) >= timedelta(seconds=5):
-                                            self.debug(Fore.RED + f"DPS: {self.battle_analyzer_total_damage / int((datetime.now() - self.battle_analyzer_time_start).total_seconds())}" + Fore.WHITE)
-                                            self.battle_analyzer_last_print = now
+                        if not isinstance(sarsaElm, dict):
+                            continue
+                        c_inf = str(sarsaElm.get("cInf") or "")
+                        is_self = c_inf == f"p:{self.username_id}"
+                        for aSarsa in sarsaElm.get("a") or []:
+                            if not isinstance(aSarsa, dict):
+                                continue
+                            sarsaType = aSarsa.get("type")
+                            sarsaTarget = str(aSarsa.get("tInf") or "")
+                            sarsaActRef = aSarsa.get("actRef")
+                            sarsaHp = int(aSarsa.get("hp") or 0)
+                            self._apply_hp_change_to_ref(sarsaTarget, sarsaHp)
+                            if not is_self:
+                                continue
+                            self.debug(Fore.GREEN + "skill casted: " + str(sarsaActRef) + Fore.WHITE)
+                            if sarsaTarget.startswith("m:"):
+                                self.debug(Fore.BLUE + f"[SARSA] [{str(sarsaType).upper()}] {sarsaHp} DMG to {sarsaTarget}" + Fore.WHITE)
+                                if self.battle_analyzer and sarsaHp > 0:
+                                    self.battle_analyzer_total_damage += sarsaHp
+                                    now = datetime.now()
+                                    if (now - self.battle_analyzer_last_print) >= timedelta(seconds=5):
+                                        elapsed = int((datetime.now() - self.battle_analyzer_time_start).total_seconds()) or 1
+                                        self.debug(Fore.RED + f"DPS: {self.battle_analyzer_total_damage / elapsed}" + Fore.WHITE)
+                                        self.battle_analyzer_last_print = now
+                            else:
+                                if sarsaHp < 0:
+                                    self.debug(Fore.BLUE + f"[SARSA] [HEAL] {abs(sarsaHp)} HP to {sarsaTarget}" + Fore.WHITE)
                                 else:
-                                    if aSarsa['hp'] < 0:
-                                        self.debug(Fore.BLUE + f"[SARSA] [HEAL] {abs(aSarsa['hp'])} HP to {sarsaTarget}" + Fore.WHITE)
-                                    else:
-                                        self.debug(Fore.BLUE + f"[SARSA] [{sarsaType.upper()}] to {sarsaTarget}" + Fore.WHITE)
+                                    self.debug(Fore.BLUE + f"[SARSA] [{str(sarsaType).upper()}] to {sarsaTarget}" + Fore.WHITE)
                 if sara:
                     for saraElm in sara:
-                        actionResult = saraElm["actionResult"]
-                        saraCInf = actionResult["cInf"]
-                        saraTInf = actionResult["tInf"]
+                        if not isinstance(saraElm, dict):
+                            continue
+                        actionResult = saraElm.get("actionResult") or {}
+                        if not isinstance(actionResult, dict) or not actionResult:
+                            continue
+                        saraCInf = str(actionResult.get("cInf") or "")
+                        saraTInf = str(actionResult.get("tInf") or "")
+                        saraHp = int(actionResult.get("hp") or 0)
+                        self._apply_hp_change_to_ref(saraTInf, saraHp)
                         if saraCInf == f"p:{self.username_id}" and saraTInf == f"p:{self.username_id}":
-                            saraType = actionResult["typ"]
+                            saraType = actionResult.get("typ")
                             if saraType == "d":
-                                self.debug(Fore.CYAN + f"[SARA] [HOT] {abs(actionResult['hp'])} HOT to {saraTInf}" + Fore.WHITE)
+                                self.debug(Fore.CYAN + f"[SARA] [HOT] {abs(saraHp)} HOT to {saraTInf}" + Fore.WHITE)
                             else:
-                                self.debug(Fore.CYAN + f"[SARA] [{saraType.upper()}] to {saraTInf}" + Fore.WHITE)
+                                self.debug(Fore.CYAN + f"[SARA] [{str(saraType).upper()}] to {saraTInf}" + Fore.WHITE)
                         elif saraCInf.startswith("m") and saraTInf == f"p:{self.username_id}":
                             saraType = actionResult.get("type", "")
-                            self.debug(Fore.CYAN + f"[SARA] [{saraType.upper()}] {actionResult['hp']} DMG to {saraTInf}" + Fore.WHITE)
+                            self.debug(Fore.CYAN + f"[SARA] [{str(saraType).upper()}] {saraHp} DMG to {saraTInf}" + Fore.WHITE)
+
+                # update player status
+                if p:
+                    own_names = {str(self.username).lower(),
+                                 str(self.player.USER).lower()}
+                    for player_name, player_data in p.items():
+                        if not isinstance(player_data, dict):
+                            continue
+                        if str(player_name).lower() in own_names:
+                            self.player.update_status(player_data)
+                            for entry in self.player_in_area:
+                                if entry.str_username.lower() == str(self.player.USER).lower():
+                                    entry.updateDataPlayer(player_data)
+                                    break
+                        else:
+                            for entry in self.player_in_area:
+                                if entry.str_username.lower() == str(player_name).lower():
+                                    entry.updateDataPlayer(player_data)
+                                    break
+
+                # update monsters status
+                if m:
+                    for mon_map_id, mon_condition in m.items():
+                        if not isinstance(mon_condition, dict):
+                            continue
+                        for mon in self.monsters:
+                            if mon.mon_map_id == str(mon_map_id):
+                                mon.update_status(mon_condition)
+                                break
             elif cmd == "seia":
                 # Some classes ship fewer than six slots in sAct; the item
                 # slot arrives here instead.  Pad with an empty Skill so this
