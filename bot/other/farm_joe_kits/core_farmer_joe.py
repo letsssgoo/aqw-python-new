@@ -51,6 +51,7 @@ from bot.enhancements.valiance import main as heroes_valiance
 from bot.enhancements.vim import vim
 from bot.nation.afdl.enough_doom_for_an_archfiend import afdl
 from bot.nation.core_nation import supplies
+from bot.nation.various.archfiend import get_archfiend
 from bot.nation.vhl.core_vhl import get_vhl
 from bot.other.classes.arch_paladin import get_ap
 from bot.other.classes.blaze_binder import get_class as get_blaze_binder
@@ -69,6 +70,7 @@ from bot.other.gear_of_awe.cape_of_awe import get_coa
 from bot.other.merge_shops.synderes_merge import no_bots_armor
 from bot.other.weapons.burning_blade import get_burning_blade
 from bot.other.weapons.burning_blade_of_abezeth import get_bboa
+from bot.other.weapons.exalted_apotheosis_pre_reqs import pre_reqs as apotheosis_pre_reqs
 from bot.dragon_of_time.dragon_of_time import main as get_dot
 from bot.story.lordsofchaos.core13loc import complete13loc
 from bot.story.mazumi import mazumi_quests
@@ -626,7 +628,7 @@ async def end_game(cmd: Command) -> None:
     if await cmd.has_item("Void Highlord") and await cmd.has_item("Roentgenium of Nulgath", 10):
         await unlock_ravenous(cmd)
     cmd.bot.log("P5: Apotheosis prereqs")
-    report_once(cmd, "apotheosis", "ExaltedApotheosisPreReqs.PreReqs is not ported.")
+    await apotheosis_pre_reqs(cmd)
     cmd.bot.log("P6: Max nation materials via Supplies")
     await supplies(cmd)
 
@@ -781,7 +783,7 @@ async def _handle_level_75(cmd: Command) -> None:
             and any_rank10(cmd, ["Archfiend"])):
         cmd.bot.log("Level 75: Acquiring Archfiend")
         await set_class(cmd)
-        report_once(cmd, "archfiend", "Archfiend.GetArchfiend is not ported.")
+        await get_archfiend(cmd)
 
 
 async def _handle_level_80(cmd: Command) -> None:
