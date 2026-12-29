@@ -1,20 +1,20 @@
-"""Lacerate -- quest 8739, with the 90 -> 91 -> 92 prerequisite chain.
 
-Port of ``Enhancement/UnlockForgeEnhancements.Lacerate``.
 
-The reference gates its prerequisite chain on ``Bot.Quests.IsUnlocked``: a client
-check of the live quest-slot value.  This engine has no client to ask, and all of
-these are one-time quests (``bOnce``), so "is it unlocked" is answered by "is it
-already done" instead -- ``is_completed_before`` -- and the chain is walked in
-order, which is what makes the next quest unlockable.  A quest the server still
-refuses is reported by ``ensure_accept_quest``.
 
-``QuestProgression``'s recovery loop (re-completing the previous quest, relogging
-after five tries) has no counterpart here; it is in the deviation register.
 
-``UseGold`` is the reference's option for the reputation step; its default is
-``False``.
-"""
+
+
+
+
+
+
+
+
+
+
+
+
+
 from bot.core_bots import equip_class
 from bot.core_farms import black_knight_orb, blacksmithing_rep, farm_experience
 from bot.core_story import kill_quest
@@ -27,7 +27,7 @@ PIRATE_QUEST = 90
 WALLET_QUEST = 91
 GREEN_GUARD_QUEST = 92
 
-#: Quest 91's wallets: ``(cell, pad, monster, item, qty)``, in the source's order.
+
 WALLETS = (
     ("West1", "Left", "Kittarian", "Kittarian's Wallet", 2),
     ("West9", "Left", "River Fishman", "River Fishman's Wallet", 2),
@@ -38,13 +38,13 @@ WALLETS = (
 
 
 async def lacerate(cmd: Command, use_gold: bool = USE_GOLD) -> None:
-    """``UnlockForgeEnhancements.Lacerate``.
 
-    Args:
-        cmd (Command): Facade to act through.
-        use_gold (bool): The reference's ``UseGold`` option, passed on to the
-            reputation farm for both of its own flags.
-    """
+
+
+
+
+
+
     if await cmd.is_completed_before(LACERATE_QUEST):
         return
 
@@ -95,7 +95,7 @@ async def lacerate(cmd: Command, use_gold: bool = USE_GOLD) -> None:
 
 
 async def _prerequisite_chain(cmd: Command) -> None:
-    """Quests 90 -> 91 -> 92, the chain the reference runs while 8739 is locked."""
+
     if not await cmd.is_completed_before(PIRATE_QUEST):
         await cmd.ensure_accept_quest(PIRATE_QUEST)
         await hunt_item(cmd, "Pirate Medallion", 12, "pirates",

@@ -1,12 +1,12 @@
-"""Forge (Weapon) -- quest 8738, the first forge enhancement.
 
-Port of ``Enhancement/UnlockForgeEnhancements.ForgeWeaponEnhancement``.  Every
-enhancement in that file has the same shape: skip when its quest is already done,
-say so, level up, farm Blacksmithing reputation, then kill for the quest's items.
 
-``UseGold`` is the reference's option for the reputation step; its default is
-``False``, which is the value kept here.
-"""
+
+
+
+
+
+
+
 from bot.core_bots import equip_class, kill_kitsune
 from bot.core_farms import blacksmithing_rep, farm_experience
 from bot.nation.core_nation import kill_escherion, kill_vath
@@ -20,13 +20,13 @@ FORGE_WEAPON_QUEST = 8738
 
 async def forge_weapon_enhancement(cmd: Command,
                                    use_gold: bool = USE_GOLD) -> None:
-    """``UnlockForgeEnhancements.ForgeWeaponEnhancement``.
 
-    Args:
-        cmd (Command): Facade to act through.
-        use_gold (bool): The reference's ``UseGold`` option, passed on to the
-            reputation farm for both of its own flags, as the source does.
-    """
+
+
+
+
+
+
     if await cmd.is_completed_before(FORGE_WEAPON_QUEST):
         return
 

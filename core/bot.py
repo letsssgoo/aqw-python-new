@@ -1293,6 +1293,30 @@ class Bot:
                         break
                 if found == False:
                     self.loaded_shop_datas.append(shop)
+            elif cmd == "enhanceItemShop":
+                if data.get("bSuccess", 0) == 1:
+                    proc_names = {
+                        "spiralcarve": 2, "aweblast": 3, "healthvamp": 4,
+                        "manavamp": 5, "powerworddie": 6, "lacerate": 7,
+                        "smite": 8, "valiance": 9, "arcanasconcerto": 10,
+                        "acheron": 11, "elysium": 12, "praxis": 13,
+                        "dauntless": 14, "ravenous": 15,
+                    }
+                    enh_name = str(data.get("EnhName", "") or "").lower()
+                    enh_key = enh_name.replace(" ", "").replace("_", "").replace("'", "")
+                    derived_proc = next((value for key, value in proc_names.items()
+                                         if key in enh_key), 0)
+                    for item_id in data.get("ItemIDs") or []:
+                        item = self.player.get_item_inventory_by_id(str(item_id))
+                        if item is None:
+                            continue
+                        item.enh_id = int(data.get("EnhID", item.enh_id) or 0)
+                        item.enh_pattern_id = int(data.get("EnhPID", item.enh_pattern_id) or 0)
+                        item.enh_level = int(data.get("EnhLvl", item.enh_level) or 0)
+                        item.enh_rarity = int(data.get("EnhRty", item.enh_rarity) or 0)
+                        item.enh_dps = int(data.get("EnhDPS", item.enh_dps) or 0)
+                        item.enh_range = int(data.get("EnhRng", item.enh_range) or 0)
+                        item.item_proc_id = int(data.get("ProcID", derived_proc) or 0)
             elif cmd == "buyItem":
                 if data["bitSuccess"] == 1:
                     for loaded_shop in self.loaded_shop_datas:
@@ -1399,8 +1423,9 @@ class Bot:
                         if playerItem:
                             playerItem.qty = dropItem.qty_now
                             playerItem.char_item_id = dropItem.char_item_id
-                            # await self.check_registered_quest_completion(itemId)
-                            item_name = playerItem.item_name
+                            if dropItem.s_name:
+                                playerItem.s_name = dropItem.s_name
+                                playerItem.item_name = dropItem.item_name
                         else:
                             self.player.INVENTORY.append(dropItem)
                         if playerBankItem:

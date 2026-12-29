@@ -1,12 +1,12 @@
-"""Smite -- quest 8740, on the back of the Shadowfall Rise story.
 
-Port of ``Enhancement/UnlockForgeEnhancements.Smite``.  Its ``CoreSS.ShadowfallRise``
-step is :func:`bot.story.sepulchure_saga.core_sepulchure.shadowfall_rise`, which is
-where most of the work is; everything after it is one quest.
 
-``UseGold`` is the reference's option for the reputation step; its default is
-``False``.
-"""
+
+
+
+
+
+
+
 from bot.core_advanced import buy_item
 from bot.core_bots import equip_class
 from bot.core_farms import blacksmithing_rep, farm_experience
@@ -20,13 +20,13 @@ SMITE_QUEST = 8740
 
 
 async def smite(cmd: Command, use_gold: bool = USE_GOLD) -> None:
-    """``UnlockForgeEnhancements.Smite``.
 
-    Args:
-        cmd (Command): Facade to act through.
-        use_gold (bool): The reference's ``UseGold`` option, passed on to the
-            reputation farm for both of its own flags.
-    """
+
+
+
+
+
+
     if await cmd.is_completed_before(SMITE_QUEST):
         return
 

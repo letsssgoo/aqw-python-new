@@ -1,13 +1,13 @@
-"""Forge (Helm) -- quest 8828, the same four kills as Forge (Weapon) with
-different items.
 
-Port of ``Enhancement/UnlockForgeEnhancements.ForgeHelmEnhancement``.  Unlike
-Forge (Weapon) it needs no story lead-in: ``KillEscherion``/``KillVath``/
-``KillKitsune`` are the item helpers, not the story cores.
 
-``UseGold`` is the reference's option for the reputation step; its default is
-``False``.
-"""
+
+
+
+
+
+
+
+
 from bot.core_bots import equip_class, kill_kitsune
 from bot.core_farms import blacksmithing_rep, farm_experience
 from bot.nation.core_nation import kill_escherion, kill_vath
@@ -20,13 +20,13 @@ FORGE_HELM_QUEST = 8828
 
 async def forge_helm_enhancement(cmd: Command,
                                  use_gold: bool = USE_GOLD) -> None:
-    """``UnlockForgeEnhancements.ForgeHelmEnhancement``.
 
-    Args:
-        cmd (Command): Facade to act through.
-        use_gold (bool): The reference's ``UseGold`` option, passed on to the
-            reputation farm for both of its own flags, as the source does.
-    """
+
+
+
+
+
+
     if await cmd.is_completed_before(FORGE_HELM_QUEST):
         return
 

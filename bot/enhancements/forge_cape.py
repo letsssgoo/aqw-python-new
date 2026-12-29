@@ -1,13 +1,13 @@
-"""Forge (Cape) -- quest 8758, on the back of the Kitsune story.
 
-Port of ``Enhancement/UnlockForgeEnhancements.ForgeCapeEnhancement``.  Its
-``LOC.Kitsune()`` step is
-:func:`bot.story.lordsofchaos.core13loc.kitsune`, which is where most of the work
-is; the cape's own four kills are one per map.
 
-``UseGold`` is the reference's option for the reputation step; its default is
-``False``.
-"""
+
+
+
+
+
+
+
+
 from bot.core_bots import equip_class
 from bot.core_farms import blacksmithing_rep, farm_experience
 from bot.story.lordsofchaos.core13loc import kitsune
@@ -17,7 +17,7 @@ from templates.hunt import hunt_item
 USE_GOLD = False
 FORGE_CAPE_QUEST = 8758
 
-#: ``(map, monster, item)`` -- the source's four ``HuntMonster`` calls, in order.
+
 WINGS = (("lostruinswar", "Diabolical Warlord", "Prismatic Celestial Wings"),
          ("lostruins", "Infernal Warlord", "Broken Wings"),
          ("infernalspire", "Azkorath", "Shadow's Wings"),
@@ -26,13 +26,13 @@ WINGS = (("lostruinswar", "Diabolical Warlord", "Prismatic Celestial Wings"),
 
 async def forge_cape_enhancement(cmd: Command,
                                  use_gold: bool = USE_GOLD) -> None:
-    """``UnlockForgeEnhancements.ForgeCapeEnhancement``.
 
-    Args:
-        cmd (Command): Facade to act through.
-        use_gold (bool): The reference's ``UseGold`` option, passed on to the
-            reputation farm for both of its own flags.
-    """
+
+
+
+
+
+
     if await cmd.is_completed_before(FORGE_CAPE_QUEST):
         return
 

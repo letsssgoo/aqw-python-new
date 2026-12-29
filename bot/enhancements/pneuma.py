@@ -1,8 +1,8 @@
-"""Pneuma -- quest 8827, on top of Anima.
 
-Port of ``Enhancement/UnlockForgeEnhancements.Pneuma``: ``Anima`` first, then
-Mage ranked up and 650 Ethereal Essence.
-"""
+
+
+
+
 from bot.enhancements.anima import anima
 from bot.enhancements.vim import (SELL_QUEST_CLASS, USE_GOLD,
                                   rank_class_and_farm_essence)
@@ -13,13 +13,13 @@ PNEUMA_QUEST = 8827
 
 async def pneuma(cmd: Command, use_gold: bool = USE_GOLD,
                  sell_quest_class: bool = SELL_QUEST_CLASS) -> None:
-    """``UnlockForgeEnhancements.Pneuma``.
 
-    Args:
-        cmd (Command): Facade to act through.
-        use_gold (bool): Forwarded to :func:`anima`.
-        sell_quest_class (bool): The reference's ``SellQuestClass``.
-    """
+
+
+
+
+
+
     if await cmd.is_completed_before(PNEUMA_QUEST):
         return
 

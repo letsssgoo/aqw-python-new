@@ -530,7 +530,7 @@ WEAPON_UNLOCK = {"Forge": "ForgeWeapon", "Lacerate": "Lacerate",
                  "Dauntless": "Dauntless", "Ravenous": "Ravenous"}
 
 #: The slots the reference's ``EnhanceableCatagories`` covers, as our sES codes.
-ENHANCEABLE_SLOTS = ("Weapon", "he", "ba", "ar", "co")
+ENHANCEABLE_SLOTS = ("Weapon", "he", "ba", "ar")
 
 async def enhancement_unlocked(cmd: Command, name: str) -> bool:
     """``CoreAdvanced.uXxx()``: is that enhancement unlocked on this account?
@@ -697,11 +697,13 @@ async def smart_enhance(cmd: Command, class_name: str,
     if not class_name:
         cmd.bot.log("[advanced] SmartEnhance: className is null")
         return
-    if not cmd.is_in_inventory(class_name):
+    if not await cmd.has_item(class_name):
         cmd.bot.log(f"[advanced] SmartEnhance Failed: Class {class_name} was not "
                     f"found in inventory")
         return
 
+    if getattr(cmd.bot.player, "IS_IN_COMBAT", False):
+        await cmd.leave_combat(False)
     lowered = class_name.strip().lower()
     selected = None
     for candidate in cmd.bot.player.INVENTORY:
@@ -727,7 +729,7 @@ async def smart_enhance(cmd: Command, class_name: str,
     weapon = _value(plan.weapon, flags) or "None"
 
     if selected.enh_level <= 0:
-        await enhance_item(cmd, selected.s_name, type_, cape, helm, weapon)
+        await enhance_item(cmd, selected.s_name, type_)
         if force_enh:
             return
 
@@ -743,48 +745,75 @@ async def smart_enhance(cmd: Command, class_name: str,
     await enhance_equipped(cmd, type_, cape, helm, weapon)
 
 
-async def enhance_item(cmd: Command, item: str, type_: str, cape: str = "None",
-                       helm: str = "None", weapon: str = "None") -> None:
-    """``CoreAdvanced.EnhanceItem``: enhance one item.
+async def enhance_item(cmd: Command, item, type_: str, cape: str = "None",
+                       helm: str = "None", weapon: str = "None",
+                       logging: bool = False,
+                       bypass_disable_auto_enhance: bool = False) -> None:
+    """``CoreAdvanced.EnhanceItem``: enhance one item."""
+    if isinstance(item, (list, tuple)):
+        if not item:
+            return
+        not_found = [name for name in item if not await cmd.has_item(name)]
+        if not_found:
+            if len(not_found) == 1:
+                cmd.bot.log(f"[advanced] Enhancement Failed: Could not find {not_found[0]}")
+            else:
+                cmd.bot.log("[advanced] Enhancement Failed: Could not find the following items: "
+                            + ", ".join(not_found))
+            return
+        selected = []
+        for name in item:
+            lowered = str(name).strip().lower()
+            found = next((candidate for candidate in cmd.bot.player.INVENTORY
+                          if candidate.s_name.strip().lower() == lowered
+                          and candidate.s_es in ENHANCEABLE_SLOTS), None)
+            if found is not None:
+                selected.append(found)
+        if len(selected) != len(item):
+            unenhanceable = [name for name in item if not any(
+                candidate.s_name.strip().lower() == str(name).strip().lower()
+                and candidate.s_es in ENHANCEABLE_SLOTS
+                for candidate in cmd.bot.player.INVENTORY)]
+            if len(unenhanceable) == 1:
+                cmd.bot.log(f"[advanced] Enhancement Failed: Unenhanceable item found, {unenhanceable[0]}")
+            else:
+                cmd.bot.log("[advanced] Enhancement Failed: The following items are unenhanceable, "
+                            + ", ".join(unenhanceable))
+            return
+        while getattr(cmd.bot.player, "IS_IN_COMBAT", False) and cmd.is_still_connected():
+            await cmd.leave_combat(False)
+            await cmd.sleep(100)
+        await auto_enhance(cmd, selected, type_, cape, helm, weapon, logging)
+        return
 
-    Args:
-        cmd (Command): Facade to act through.
-        item (str): Name of the item to enhance.
-        type_ (str): ``EnhancementType`` name for the body slot.
-        cape (str): ``CapeSpecial`` name, or ``"None"``.
-        helm (str): ``HelmSpecial`` name, or ``"None"``.
-        weapon (str): ``WeaponSpecial`` name, or ``"None"``.
-    """
-    if not item or not await cmd.has_item(item):
+    if not item:
+        return
+    if not await cmd.has_item(item):
         cmd.bot.log(f'[advanced] Enhancement Failed: Could not find "{item}"')
         return
-
-    selected = None
-    for candidate in cmd.bot.player.INVENTORY:
-        if (candidate.s_name.strip().lower() == item.strip().lower()
-                and candidate.s_es in ENHANCEABLE_SLOTS):
-            selected = candidate
-            break
+    while getattr(cmd.bot.player, "IS_IN_COMBAT", False) and cmd.is_still_connected():
+        await cmd.leave_combat(False)
+        await cmd.sleep(100)
+    lowered = str(item).strip().lower()
+    selected = next((candidate for candidate in cmd.bot.player.INVENTORY
+                     if candidate.s_name.strip().lower() == lowered
+                     and candidate.s_es in ENHANCEABLE_SLOTS), None)
     if selected is None:
-        cmd.bot.log(f"[advanced] Enhancement Failed: {item} cannot be enhanced")
+        if any(candidate.s_name.strip().lower() == lowered
+               for candidate in cmd.bot.player.INVENTORY):
+            cmd.bot.log(f"[advanced] Enhancement Failed: {item} cannot be enhanced")
         return
-    await auto_enhance(cmd, [selected], type_, cape, helm, weapon)
+    await auto_enhance(cmd, [selected], type_, cape, helm, weapon, logging)
 
 
 async def enhance_equipped(cmd: Command, type_: str, cape: str = "None",
-                           helm: str = "None", weapon: str = "None") -> None:
-    """``CoreAdvanced.EnhanceEquipped``: enhance every equipped, enhanceable item.
-
-    Args:
-        cmd (Command): Facade to act through.
-        type_ (str): ``EnhancementType`` name for the body slot.
-        cape (str): ``CapeSpecial`` name, or ``"None"``.
-        helm (str): ``HelmSpecial`` name, or ``"None"``.
-        weapon (str): ``WeaponSpecial`` name, or ``"None"``.
-    """
+                           helm: str = "None", weapon: str = "None",
+                           logging: bool = False,
+                           bypass_disable_auto_enhance: bool = False) -> None:
+    """``CoreAdvanced.EnhanceEquipped``: enhance every equipped, enhanceable item."""
     equipped = [item for item in cmd.bot.player.INVENTORY
                 if item.is_equipped and item.s_es in ENHANCEABLE_SLOTS]
-    await auto_enhance(cmd, equipped, type_, cape, helm, weapon)
+    await auto_enhance(cmd, equipped, type_, cape, helm, weapon, logging)
 
 
 #: Rank points a class item needs before it reads "Rank 10".
@@ -1037,6 +1066,8 @@ async def _best_enhancement(cmd: Command, item, shop_id: int, cape: str = "None"
 
     available = []
     for entry in shop.items:
+        if getattr(entry, "s_type", "") != "Enhancement":
+            continue
         if (not player.is_member and entry.is_upgrade) or entry.level > level:
             continue
         name = entry.item_name.replace(" ", "").replace("'", "")
@@ -1066,33 +1097,56 @@ async def _best_enhancement(cmd: Command, item, shop_id: int, cape: str = "None"
 
 async def _auto_enhance(cmd: Command, item, shop_id: int,
                         map_name: str = None, cape: str = "None",
-                        helm: str = "None", weapon: str = "None") -> None:
+                        helm: str = "None", weapon: str = "None",
+                        logging: bool = False) -> None:
     """``CoreAdvanced._AutoEnhance``: search a shop and send the one packet."""
     if map_name and cmd.is_not_in_map(map_name):
         await cmd.join_map(map_name)
-
+    player = cmd.get_player()
+    special_on_cape = item.s_es == "ba" and cape != "None"
+    special_on_helm = item.s_es == "he" and helm != "None"
+    special_on_weapon = item.s_es == "Weapon" and weapon != "None"
+    if item.enh_level == player.LEVEL and item.enh_level > 0:
+        if special_on_cape and item.enh_pattern_id == CAPE_SPECIALS.get(cape, 0):
+            if logging:
+                cmd.bot.log(f'[advanced] Enhancement Skipped: "{item.s_name}" is already enhanced')
+            return
+        if special_on_helm and item.enh_pattern_id == HELM_SPECIALS.get(helm, 0):
+            if logging:
+                cmd.bot.log(f'[advanced] Enhancement Skipped: "{item.s_name}" is already enhanced')
+            return
+        if special_on_weapon and already_has_requested(item, player.LEVEL, "Lucky", "None", "None", weapon):
+            if logging:
+                cmd.bot.log(f'[advanced] Enhancement Skipped: "{item.s_name}" is already enhanced')
+            return
+        if not (special_on_cape or special_on_helm or special_on_weapon):
+            if logging:
+                cmd.bot.log(f'[advanced] Searching Enhancement: "{item.s_name}"')
     best = await _best_enhancement(cmd, item, shop_id, cape, helm, weapon)
     if best is None:
+        if logging:
+            cmd.bot.log(f'[advanced] Enhancement Failed: Could not find the best enhancement for "{item.s_name}"')
         return
     if (best.item_id == item.enh_id and item.enh_level > 0
             and best.level == item.enh_level):
+        if logging:
+            cmd.bot.log(f'[advanced] Enhancement Canceled: Best enhancement is already applied for "{item.s_name}"')
         return
     await cmd.enhance_item(int(item.item_id), int(best.item_id), shop_id)
+    if logging:
+        cmd.bot.log(f'[advanced] Enhancement Applied: {item.s_name} (Lvl {best.level})')
 
 
 async def auto_enhance(cmd: Command, items, type_: str, cape: str = "None",
-                       helm: str = "None", weapon: str = "None") -> None:
-    """``CoreAdvanced.AutoEnhance``: enhance a list of items.
-
-    Args:
-        cmd (Command): Facade to act through.
-        items: Inventory items to enhance (already filtered to enhanceable ones).
-        type_ (str): ``EnhancementType`` name for the body slot.
-        cape (str): ``CapeSpecial`` name, or ``"None"``.
-        helm (str): ``HelmSpecial`` name, or ``"None"``.
-        weapon (str): ``WeaponSpecial`` name, or ``"None"``.
-    """
-    if not type_ or not items:
+                       helm: str = "None", weapon: str = "None",
+                       logging: bool = False) -> None:
+    """``CoreAdvanced.AutoEnhance``: enhance a list of items."""
+    if not type_ or type_ not in ENHANCEMENT_TYPES:
+        if type_:
+            cmd.bot.log(f"[advanced] Enhancement Failed: Invalid EnhancementType given, received {type_}")
+        return
+    if not items:
+        cmd.bot.log('[advanced] Enhancement Failed: "ItemList" is empty')
         return
 
     level = cmd.get_player().LEVEL or 0
@@ -1108,29 +1162,45 @@ async def auto_enhance(cmd: Command, items, type_: str, cape: str = "None",
         if helm_item is not None:
             remaining.remove(helm_item)
     if weapon != "None":
-        weapon_item = next((i for i in remaining if i.s_es == "Weapon"), None)
-        if weapon_item is not None:
-            remaining.remove(weapon_item)
+        special = WEAPON_SPECIALS.get(weapon, 0)
+        weapon_eligible = (await enhancement_unlocked(cmd, "Awe")
+                           or weapon == "Forge" or special > 6)
+        if weapon_eligible:
+            weapon_item = next((i for i in remaining if i.s_es == "Weapon"), None)
+            if weapon_item is not None:
+                remaining.remove(weapon_item)
+
+    if remaining:
+        shop_id = BODY_SHOPS.get(type_, (0, 0))
+        chosen = shop_id[0] if level >= 50 else shop_id[1]
+        if not chosen:
+            cmd.bot.log(f"[advanced] Enhancement Failed: Invalid EnhancementType "
+                        f"given, received {type_}")
+            return
+        for item in remaining:
+            if already_has_requested(item, level, type_, cape, helm, weapon):
+                continue
+            await _auto_enhance(cmd, item, chosen, logging=logging)
 
     if cape_item is not None:
         flag = CAPE_UNLOCK.get(cape)
         if flag is None:
-            cmd.bot.log(f'[advanced] Enhancement Failed:\tInvalid "CapeSpecial" '
+            cmd.bot.log(f'[advanced] Enhancement Failed: Invalid "CapeSpecial" '
                         f'given, received {cape}')
             return
         if await enhancement_unlocked(cmd, flag):
             if not already_has_requested(cape_item, level, type_, cape, helm,
                                          weapon):
                 await _auto_enhance(cmd, cape_item, CAPE_SHOP, FORGE_MAP,
-                                    cape=cape)
+                                    cape=cape, logging=logging)
         else:
-            cmd.bot.log(f"[advanced] Enhancement Failed:\tYou did not unlock the "
+            cmd.bot.log(f"[advanced] Enhancement Failed: You did not unlock the "
                         f"{cape} Enhancement yet")
 
     if helm_item is not None:
         flag = HELM_UNLOCK.get(helm)
         if flag is None:
-            cmd.bot.log(f'[advanced] Enhancement Failed:\tInvalid "HelmSpecial" '
+            cmd.bot.log(f'[advanced] Enhancement Failed: Invalid "HelmSpecial" '
                         f'given, received {helm}')
             return
         if await enhancement_unlocked(cmd, flag):
@@ -1138,9 +1208,9 @@ async def auto_enhance(cmd: Command, items, type_: str, cape: str = "None",
                                          weapon):
                 await _auto_enhance(cmd, helm_item, HELM_SHOP,
                                     FORGE_MAP if HELM_SPECIALS.get(helm, 0)
-                                    else None, helm=helm)
+                                    else None, helm=helm, logging=logging)
         else:
-            cmd.bot.log(f"[advanced] Enhancement Failed:\tYou did not unlock the "
+            cmd.bot.log(f"[advanced] Enhancement Failed: You did not unlock the "
                         f"{helm} Enhancement yet")
 
     if weapon_item is not None:
@@ -1156,17 +1226,5 @@ async def auto_enhance(cmd: Command, items, type_: str, cape: str = "None",
         if can and shop_id and not already_has_requested(
                 weapon_item, level, type_, cape, helm, weapon):
             await _auto_enhance(cmd, weapon_item, shop_id,
-                                FORGE_MAP if special > 6 else None,
-                                weapon=weapon)
-
-    if remaining:
-        shop_id = BODY_SHOPS.get(type_, (0, 0))
-        chosen = shop_id[0] if level >= 50 else shop_id[1]
-        if not chosen:
-            cmd.bot.log(f"[advanced] Enhancement Failed: Invalid EnhancementType "
-                        f"given, received {type_}")
-            return
-        for item in remaining:
-            if already_has_requested(item, level, type_, cape, helm, weapon):
-                continue
-            await _auto_enhance(cmd, item, chosen)
+                                FORGE_MAP if weapon == "Forge" or special > 6 else None,
+                                weapon=weapon, logging=logging)

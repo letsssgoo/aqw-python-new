@@ -7,7 +7,7 @@ from templates.hunt import hunt_item, kill_quest
 
 VALIANCE_QUEST_ID = 8741
 
-# 6 Item utama yang dibutuhkan untuk turn in quest Hero's Valiance (Quest 8741)
+
 REQUIRED_ITEMS = [
     "Fire Champion's Armor",
     "Dragon of Time",
@@ -18,7 +18,7 @@ REQUIRED_ITEMS = [
 ]
 
 ALL_DROPS = [
-    # Required final items
+
     "Fire Champion's Armor",
     "Dragon of Time",
     "Drakath the Eternal",
@@ -26,7 +26,7 @@ ALL_DROPS = [
     "ArchPaladin Armor",
     "Gravelyn's DoomFire Token",
 
-    # Gravelyn's DoomFire Token mats
+
     "Empowered Essence",
     "Gravelyn's Blessing",
     "Painful Memory Bubble",
@@ -37,7 +37,7 @@ ALL_DROPS = [
     "Sepulchuroth's Undying Flame",
     "Father's Anger",
 
-    # Fire Champion's Armor mats
+
     "Flame-Forged Metal",
     "Void Scale",
     "Polished DragonSlayer",
@@ -45,13 +45,13 @@ ALL_DROPS = [
     "Enchanted Scale",
     "Dragon Scale",
 
-    # Blacksmithing
+
     "Gold Voucher 500k",
     "Hydra Scale Piece",
     "Creature Shard",
     "Monster Trophy",
 
-    # Drakath the Eternal mats
+
     "Drakath Armor",
     "Drakath's Sword",
     "Reality Shard",
@@ -78,7 +78,7 @@ def log_error(msg: str):
 
 
 async def check_and_transfer_bank(cmd: Command, items: list[str]):
-    """Mengecek apakah item berada di bank. Jika ya, pindahkan ke inventory."""
+
     for item in items:
         if cmd.is_in_bank(item):
             log_info(f"Mengambil '{item}' dari Bank ke Inventory...")
@@ -87,12 +87,12 @@ async def check_and_transfer_bank(cmd: Command, items: list[str]):
 
 
 async def ensure_blacksmithing_rep(cmd: Command, target_rank: int = 10, use_gold: bool = True):
-    """
-    Farms Blacksmithing Reputation hingga target_rank (default 10).
-    Sesuai Farm.BlacksmithingREP di C#:
-    - Jika use_gold=True: Menggunakan Quest 8737 di /alchemyacademy membeli 'Gold Voucher 500k' (Shop 2036).
-    - Jika use_gold=False: Menggunakan Quest 8736 di /hydrachallenge, /maul, dan /towerofdoom.
-    """
+
+
+
+
+
+
     current_rank = cmd.get_player().getFactionRank("Blacksmithing")
     log_info(f"Status Blacksmithing Reputation: Rank {current_rank}/{target_rank}")
 
@@ -100,7 +100,7 @@ async def ensure_blacksmithing_rep(cmd: Command, target_rank: int = 10, use_gold
         log_success(f"Blacksmithing Reputation sudah Rank {current_rank}.")
         return
 
-    # Equip farm class
+
     farm_class = cmd.get_farm_class()
     if farm_class:
         await cmd.equip_item(farm_class)
@@ -130,7 +130,7 @@ async def ensure_blacksmithing_rep(cmd: Command, target_rank: int = 10, use_gold
             if solo_class:
                 await cmd.equip_item(solo_class)
 
-            # Hydra Scale Piece x75
+
             if not cmd.is_in_inventory("Hydra Scale Piece", 75):
                 await hunt_item(
                     cmd=cmd,
@@ -141,7 +141,7 @@ async def ensure_blacksmithing_rep(cmd: Command, target_rank: int = 10, use_gold
                     farming_logger=True
                 )
 
-            # Creature Shard x1
+
             if not cmd.is_in_inventory("Creature Shard", 1):
                 await hunt_item(
                     cmd=cmd,
@@ -152,7 +152,7 @@ async def ensure_blacksmithing_rep(cmd: Command, target_rank: int = 10, use_gold
                     farming_logger=True
                 )
 
-            # Monster Trophy x15
+
             if not cmd.is_in_inventory("Monster Trophy", 15):
                 await hunt_item(
                     cmd=cmd,
@@ -170,12 +170,12 @@ async def ensure_blacksmithing_rep(cmd: Command, target_rank: int = 10, use_gold
 
 
 async def get_eternity_blade(cmd: Command):
-    """
-    Farms Eternity Blade (ID 23689).
-    Sesuai UnlockForgeEnhancements.cs:
-    - Quest 3485 (The Final Challenge)
-    - Monster Slugbutter di /towerofdoom10
-    """
+
+
+
+
+
+
     item_name = "Eternity Blade"
 
     if cmd.is_in_bank(item_name):
@@ -208,15 +208,15 @@ async def get_eternity_blade(cmd: Command):
 
 
 async def get_gravelyns_doomfire_token(cmd: Command):
-    """
-    Farms Gravelyn's DoomFire Token (Quest 5461).
-    Sesuai SepulchuresOriginalHelm.GravelynsDoomFireToken():
-    - Gravelyn's Blessing (Quest 5455/5456/5457)
-    - Painful Memory Bubble (Quest 5458)
-    - Burning Passion Flame (Quest 5459)
-    - Father's Sorrowful Tear (Quest 5460)
-    - Empowered Essence x13 (/shadowrealmpast)
-    """
+
+
+
+
+
+
+
+
+
     item_name = "Gravelyn's DoomFire Token"
 
     if cmd.is_in_bank(item_name):
@@ -250,7 +250,7 @@ async def get_gravelyns_doomfire_token(cmd: Command):
     while cmd.is_still_connected() and not cmd.is_in_inventory(item_name):
         await cmd.ensure_accept_quest(5461)
 
-        # 1. Gravelyn's Blessing
+
         if not cmd.is_in_inventory("Gravelyn's Blessing"):
             if cmd.is_in_inventory_or_bank("Necrotic Sword of Doom"):
                 log_info("Menyelesaikan Gravelyn's Blessing via NSoD (Quest 5455)...")
@@ -273,7 +273,7 @@ async def get_gravelyns_doomfire_token(cmd: Command):
                     monster_name="Essence of the Doomlord"
                 )
 
-        # 2. Painful Memory Bubble (Quest 5458)
+
         if not cmd.is_in_inventory("Painful Memory Bubble"):
             log_info("Farming Painful Memory Bubble (Quest 5458) di /swordhavenfalls...")
             if solo_class:
@@ -292,7 +292,7 @@ async def get_gravelyns_doomfire_token(cmd: Command):
             )
             await cmd.ensure_turn_in_quest(5458)
 
-        # 3. Burning Passion Flame (Quest 5459)
+
         if not cmd.is_in_inventory("Burning Passion Flame"):
             log_info("Farming Burning Passion Flame (Quest 5459) di /shadowstrike...")
             if solo_class:
@@ -309,7 +309,7 @@ async def get_gravelyns_doomfire_token(cmd: Command):
             )
             await cmd.ensure_turn_in_quest(5459)
 
-        # 4. Father's Sorrowful Tear (Quest 5460)
+
         if not cmd.is_in_inventory("Father's Sorrowful Tear"):
             log_info("Farming Father's Sorrowful Tear (Quest 5460) di /shadowfall...")
             if solo_class:
@@ -326,7 +326,7 @@ async def get_gravelyns_doomfire_token(cmd: Command):
             )
             await cmd.ensure_turn_in_quest(5460)
 
-        # 5. Empowered Essence x13
+
         if not cmd.is_in_inventory("Empowered Essence", 13):
             log_info("Farming Empowered Essence x13 di /shadowrealmpast...")
             if farm_class:
@@ -342,7 +342,7 @@ async def get_gravelyns_doomfire_token(cmd: Command):
                 farming_logger=True
             )
 
-        # Turn in 5461
+
         await cmd.ensure_turn_in_quest(5461)
         await cmd.sleep(1000)
 
@@ -351,12 +351,12 @@ async def get_gravelyns_doomfire_token(cmd: Command):
 
 
 async def get_archpaladin_armor(cmd: Command):
-    """
-    Membeli ArchPaladin Armor dari darkthronehub (Shop 1303).
-    Sesuai UnlockForgeEnhancements.cs:
-    - Adv.BuyItem("darkthronehub", 1303, "ArchPaladin Armor")
-    - Memerlukan Quest 5467 (Sacred Magic: Eden) dan 100,000 Gold.
-    """
+
+
+
+
+
+
     item_name = "ArchPaladin Armor"
 
     if cmd.is_in_bank(item_name):
@@ -369,7 +369,7 @@ async def get_archpaladin_armor(cmd: Command):
 
     log_info(f"Mengecek pembelian '{item_name}' di /darkthronehub...")
 
-    # Cek apakah quest 5467 sudah pernah diselesaikan
+
     is_quest_completed = await cmd.is_completed_before(5467)
     if is_quest_completed or cmd.is_in_inventory_or_bank("ArchPaladin"):
         if cmd.is_not_in_map("darkthronehub"):
@@ -390,7 +390,7 @@ async def get_archpaladin_armor(cmd: Command):
 
 
 async def farm_flame_forged_metal(cmd: Command, qty: int = 10):
-    """Farms Flame-Forged Metal (Quest 6975) dari Frozen Pyromancer di /underworld."""
+
     item_name = "Flame-Forged Metal"
     if cmd.is_in_bank(item_name):
         await cmd.bank_to_inv(item_name)
@@ -421,7 +421,7 @@ async def farm_flame_forged_metal(cmd: Command, qty: int = 10):
 
 
 async def farm_void_scale(cmd: Command, qty: int = 13):
-    """Farms Void Scale x13 dari Archfiend Dragonlord di /underlair."""
+
     item_name = "Void Scale"
     if cmd.is_in_bank(item_name):
         await cmd.bank_to_inv(item_name)
@@ -447,11 +447,11 @@ async def farm_void_scale(cmd: Command, qty: int = 13):
 
 
 async def check_fire_champions_armor(cmd: Command) -> bool:
-    """
-    Mengecek ketersediaan Fire Champion's Armor.
-    Jika belum punya, dapat mem-farm bahan Flame-Forged Metal dan Void Scale,
-    serta mencoba membelinya di /wartraining (Shop 2035) jika bahan lain lengkap.
-    """
+
+
+
+
+
     item_name = "Fire Champion's Armor"
 
     if cmd.is_in_bank(item_name):
@@ -473,11 +473,11 @@ async def check_fire_champions_armor(cmd: Command) -> bool:
     await check_and_transfer_bank(cmd, mats)
     cmd.add_drop(mats)
 
-    # Farm Flame-Forged Metal x10 & Void Scale x13 jika belum ada
+
     await farm_flame_forged_metal(cmd, 10)
     await farm_void_scale(cmd, 13)
 
-    # Cek apakah bisa dibeli di wartraining shop 2035
+
     has_pds = cmd.is_in_inventory("Polished DragonSlayer")
     has_scale = cmd.is_in_inventory("Enchanted Scale", 125, ">=")
     has_wfe = cmd.is_in_inventory("Warfury Emblem", 60, ">=")
@@ -506,7 +506,7 @@ async def check_fire_champions_armor(cmd: Command) -> bool:
 
 
 async def check_dragon_of_time(cmd: Command) -> bool:
-    """Mengecek keberadaan class Dragon of Time."""
+
     item_name = "Dragon of Time"
     if cmd.is_in_bank(item_name):
         await cmd.bank_to_inv(item_name)
@@ -520,12 +520,12 @@ async def check_dragon_of_time(cmd: Command) -> bool:
 
 
 async def check_drakath_the_eternal(cmd: Command) -> bool:
-    """
-    Mengecek keberadaan armor Drakath the Eternal.
-    Sesuai UnlockForgeEnhancements.cs:
-    - Jika tidak ada Drakath the Eternal, cek Drakath Armor dan Dage's Scroll Fragment.
-    - Jika Drakath Armor ada, quest 8457 (Drakath the Eternal) dapat diselesaikan.
-    """
+
+
+
+
+
+
     item_name = "Drakath the Eternal"
     if cmd.is_in_bank(item_name):
         await cmd.bank_to_inv(item_name)
@@ -547,7 +547,7 @@ async def check_drakath_the_eternal(cmd: Command) -> bool:
         )
         return False
 
-    # Jika Drakath Armor ada, cek quest 8457
+
     log_info("Drakath Armor ditemukan! Mencoba menyelesaikan Quest 8457 ('Drakath the Eternal')...")
     cmd.add_drop([item_name, "Drakath's Sword", "Reality Shard", "Death's Oversight", "Crystallized Chaos", "Star Fragment"])
 
@@ -556,7 +556,7 @@ async def check_drakath_the_eternal(cmd: Command) -> bool:
 
     await cmd.ensure_accept_quest(8457)
 
-    # Drakath's Sword
+
     if not cmd.is_in_inventory("Drakath's Sword"):
         if solo_class:
             await cmd.equip_item(solo_class)
@@ -569,7 +569,7 @@ async def check_drakath_the_eternal(cmd: Command) -> bool:
             farming_logger=True
         )
 
-    # Crystallized Chaos x800
+
     if not cmd.is_in_inventory("Crystallized Chaos", 800):
         if farm_class:
             await cmd.equip_item(farm_class)
@@ -584,7 +584,7 @@ async def check_drakath_the_eternal(cmd: Command) -> bool:
             farming_logger=True
         )
 
-    # Death's Oversight x5
+
     if not cmd.is_in_inventory("Death's Oversight", 5):
         if solo_class:
             await cmd.equip_item(solo_class)
@@ -599,7 +599,7 @@ async def check_drakath_the_eternal(cmd: Command) -> bool:
             farming_logger=True
         )
 
-    # Reality Shard x200 (Quest 8456)
+
     while cmd.is_still_connected() and not cmd.is_in_inventory("Reality Shard", 200, ">="):
         await cmd.ensure_accept_quest(8456)
         await hunt_item(
@@ -613,7 +613,7 @@ async def check_drakath_the_eternal(cmd: Command) -> bool:
         )
         await cmd.ensure_turn_in_quest(8456)
 
-    # Turn in quest 8457 jika syarat terpenuhi
+
     if cmd.can_turnin_quest(8457):
         await cmd.ensure_turn_in_quest(8457)
         await cmd.sleep(1000)
@@ -622,7 +622,7 @@ async def check_drakath_the_eternal(cmd: Command) -> bool:
 
 
 async def check_lord_of_order(cmd: Command) -> bool:
-    """Mengecek apakah quest akhir Lord of Order (Quest 7165) sudah selesai."""
+
     is_loo_done = await cmd.is_completed_before(7165) or cmd.is_in_inventory_or_bank("Lord of Order")
     if is_loo_done:
         log_success("Lord of Order (Quest 7165 / Class) terpenuhi.")
@@ -633,7 +633,7 @@ async def check_lord_of_order(cmd: Command) -> bool:
 
 
 async def print_checklist(cmd: Command):
-    """Menampilkan checklist status 6 item Valiance."""
+
     print(Fore.YELLOW + "\n============== STATUS ITEM VALIANCE ==============" + Fore.RESET)
     for it in REQUIRED_ITEMS:
         qty = cmd.get_quant_item(it)
@@ -645,40 +645,40 @@ async def print_checklist(cmd: Command):
 async def main(cmd: Command):
     log_info("Memulai Scriptable Bot: Hero's Valiance Quest (Quest 8741)...")
 
-    # 1. Cek apakah Hero's Valiance sudah pernah diselesaikan
+
     if await cmd.is_completed_before(VALIANCE_QUEST_ID):
         log_success("Quest 8741 (Hero's Valiance) SUDAH SELESAI sebelumnya! Enhancement sudah terbuka.")
         return
 
-    # 2. Pindahkan semua item terkait dari Bank ke Inventory
+
     await check_and_transfer_bank(cmd, REQUIRED_ITEMS)
     cmd.add_drop(ALL_DROPS)
 
-    # 3. Blacksmithing Reputation Rank 10
+
     await ensure_blacksmithing_rep(cmd, target_rank=10, use_gold=True)
 
-    # 4. Eternity Blade
+
     await get_eternity_blade(cmd)
 
-    # 5. Gravelyn's DoomFire Token
+
     await get_gravelyns_doomfire_token(cmd)
 
-    # 6. ArchPaladin Armor
+
     await get_archpaladin_armor(cmd)
 
-    # 7. Fire Champion's Armor
+
     await check_fire_champions_armor(cmd)
 
-    # 8. Dragon of Time
+
     await check_dragon_of_time(cmd)
 
-    # 9. Drakath the Eternal
+
     await check_drakath_the_eternal(cmd)
 
-    # 10. Lord of Order Check
+
     await check_lord_of_order(cmd)
 
-    # 11. Final Verification dan Turn-in Quest 8741
+
     await check_and_transfer_bank(cmd, REQUIRED_ITEMS)
     await print_checklist(cmd)
 
