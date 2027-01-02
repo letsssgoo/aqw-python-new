@@ -119,8 +119,7 @@ async def farm_until(
         drops: Sequence[str] = (),
         solo: bool = False,
         hunt: bool = False,
-        each: Optional[Callable[[], Awaitable[None]]] = None,
-        keep_class: bool = False) -> bool:
+        each: Optional[Callable[[], Awaitable[None]]] = None) -> bool:
     """Fight one map (or cell) until the predicate ``done()`` says stop.
 
     The port of the reference's ``RegisterQuests`` + ``KillMonster`` /
@@ -154,8 +153,7 @@ async def farm_until(
         cmd.bot.log("[farm] the client is not connected; nothing farmed.")
         return False
 
-    if not keep_class:
-        await equip_class(cmd, solo=solo)
+    await equip_class(cmd, solo=solo)
 
     if cmd.is_not_in_map(map_name):
         cmd.bot.log(f"[farm] {map_name}: travelling")
@@ -629,52 +627,39 @@ async def icestorm_arena(cmd: Command, level: int = 100,
         await equip_class(cmd)
     # the reference toggles its experience boost here; this engine has no boosts
 
-    def class_rank10() -> bool:
-        item = cmd.get_equipped_class()
-        return item is not None and int(item.qty or 0) >= 302500
-
     for start, end, map_name, cell, pad, quests in ICESTORM_LADDER:
         current = cmd.get_player().LEVEL
         if current < start:
             continue
         if current >= level and not rank_up_class:
             break
-        if rank_up_class and (current >= end or class_rank10()):
-            continue
         cmd.bot.log(f"[farm] {map_name} {cell}: levels {start}-{end}")
-        if rank_up_class:
-            pred = lambda end=end: cmd.get_player().LEVEL >= end or class_rank10()
-        else:
-            pred = lambda end=end: cmd.get_player().LEVEL >= min(end, level)
         await farm_until(
-            cmd, pred, map_name, cell=cell, pad=pad, monster="*", quests=quests, keep_class=rank_up_class)
+            cmd,
+            lambda end=end: cmd.get_player().LEVEL >= min(end, level),
+            map_name, cell=cell, pad=pad, monster="*", quests=quests)
         if cmd.get_player().LEVEL >= level and not rank_up_class:
             return
 
     current = cmd.get_player().LEVEL
     if 61 <= current < 75 and (current < level or rank_up_class):
         if rank_up_class:
-            if not class_rank10():
-                cmd.bot.log("[farm] icestormarena r17: levels 61-75 (ranking the class)")
-                await farm_until(cmd,
-                                 lambda: cmd.get_player().LEVEL >= 75 or class_rank10(),
-                                 "icestormarena", cell="r17", pad="Left",
-                                 monster="*", keep_class=rank_up_class)
+            cmd.bot.log("[farm] icestormarena r17: levels 61-75 (ranking the class)")
+            await farm_until(cmd, lambda: cmd.get_player().LEVEL >= min(75, level),
+                             "icestormarena", cell="r17", pad="Left",
+                             monster="*")
         else:
             cmd.bot.log("[farm] battlegrounde: levels 61-75")
             await farm_until(cmd, lambda: cmd.get_player().LEVEL >= min(75, level),
                              "battlegrounde", cell="r2", pad="center",
-                             monster="*", quests=(3991, 3992), keep_class=rank_up_class)
+                             monster="*", quests=(3991, 3992))
         if cmd.get_player().LEVEL >= level and not rank_up_class:
             return
 
-    if cmd.get_player().LEVEL < level or (rank_up_class and not class_rank10()):
+    if cmd.get_player().LEVEL < level or rank_up_class:
         cmd.bot.log("[farm] icestormunder r2: levels 75-100")
-        if rank_up_class:
-            pred = class_rank10
-        else:
-            pred = lambda: cmd.get_player().LEVEL >= level
-        await farm_until(cmd, pred, "icestormunder", cell="r2", pad="Top", monster="*", keep_class=rank_up_class)
+        await farm_until(cmd, lambda: cmd.get_player().LEVEL >= level,
+                         "icestormunder", cell="r2", pad="Top", monster="*")
 
     await cmd.leave_combat()
     cmd.stop_aggro()
@@ -1355,6 +1340,7 @@ async def _rep_loop(cmd: Command, faction: str, rank: int, body) -> None:
         if check_save_state(cmd):
             await execute_save_state(cmd)
         await body()
+        await cmd.sleep(100)
 
 
 MYTHSONG = "Mythsong"
@@ -1721,6 +1707,35 @@ async def etherstorm_rep(cmd: Command, rank: int = 10) -> None:
     saved_state(cmd, False)
 
 
+DREADFIRE = "Dreadfire"
+DREADFIRE_QUEST = 5697
+DREADFIRE_MAP = "dreadfire"
+DREADFIRE_CELL = "r13"
+DREADFIRE_PAD = "Bottom"
+DREADFIRE_MONSTER = "Arcane Crystal"
+
+
+async def dreadfire_rep(cmd: Command, rank: int = 10) -> None:
+    if cmd.get_faction_rank(DREADFIRE) >= rank:
+        return
+
+    await equip_class(cmd)
+    saved_state(cmd, True, "shadowfallwar")
+    cmd.bot.log(f"Farming rank {rank}")
+
+    if await cmd.register_quest(DREADFIRE_QUEST) is False:
+        saved_state(cmd, False)
+        return
+
+    async def kill() -> None:
+        await kill_once(cmd, DREADFIRE_MAP, DREADFIRE_CELL, DREADFIRE_PAD,
+                        DREADFIRE_MONSTER)
+
+    await _rep_loop(cmd, DREADFIRE, rank, kill)
+    cmd.cancel_registered_quests()
+    saved_state(cmd, False)
+
+
 THUNDERFORGE = "ThunderForge"
 THUNDERFORGE_GATE_QUEST = 2733
 THUNDERFORGE_MAP = "deathpits"
@@ -1798,6 +1813,7 @@ FACTION_FARMS = {
     "Ravenloss": ravenloss_rep,
     "Necro Crypt": necro_crypt_rep,
     "Etherstorm": etherstorm_rep,
+    "Dreadfire": dreadfire_rep,
     "ThunderForge": thunderforge_rep,
 }
 
