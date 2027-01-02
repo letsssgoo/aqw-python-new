@@ -1,5 +1,6 @@
 from core.bot import Bot
 from core.command import Command
+from bot.story.crux_ship import story_line as crux_ship_story
 from bot.story.doomwood import necropolis_dungeon
 from templates.hunt import hunt_item
 
@@ -61,6 +62,8 @@ async def conquest_wreath(cmd: Command, qty: int = 6):
     cmd.add_drop(list_items)
 
     cmd.farming_logger(item_name, qty)
+
+    await crux_ship_story(cmd)
 
     item_to_farm = [
         {"item_name": "Ancient Cohort Conquered", "qty": 400, "map_name": "mummies", "cell": "Enter", "pad": "Spawn", "is_solo": False},

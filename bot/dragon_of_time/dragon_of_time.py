@@ -5,6 +5,8 @@ from core.bot import Bot
 from core.command import Command
 from templates.hunt import hunt_item, kill_quest
 from bot.darkon_mats.core_darkon_mats import darkons_receipts_arcangrove
+from bot.story.crux_ship import story_line as crux_ship_story
+from bot.story.nythera_saga import do_all as nythera_saga_all
 from bot.story.seven_deadly_dragons import envy
 
 DOT_CLASS_NAME = "Dragon of Time"
@@ -149,6 +151,7 @@ async def quest_1_ancient_secrets(cmd: Command, check_green: bool = False):
     cmd.add_drop(req_items)
 
     await cmd.ensure_accept_quest(quest_id)
+    await crux_ship_story(cmd)
 
     farm_class = cmd.get_farm_class()
     solo_class = cmd.get_solo_class()
@@ -272,6 +275,7 @@ async def quest_2_train_yourself(cmd: Command, check_green: bool = False):
     # 2. Nythera's Patience (/blindingsnow)
     if not cmd.is_in_inventory("Nythera's Patience"):
         log_info("Farming Nythera's Patience at /blindingsnow...")
+        await nythera_saga_all(cmd)
         await hunt_item(
             cmd=cmd,
             item_name="Nythera's Patience",

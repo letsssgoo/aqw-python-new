@@ -21,11 +21,12 @@ Aturan:
 - [x] `8564` Place the Lure -> `bot/story/hollowborn/CoreHollowborn.py::Shadowrealm` sekarang lengkap sampai `9793` dan memanggil `legion.dage_recruit.dage_recruit` (port `Story/Legion/DageRecruit.cs`, 8556-8588) sebelum `9788`.
 - [x] `9986` Isa, Reversed - Realized -> `bot/story/hollowborn/CoreHollowborn.py` sekarang mem-port `NeoTower` (9855-9864) dan `DawnSanctum` (9977-9986).
 - [x] `6000` Argo's Not Stopping Us! -> `bot/dragon_of_time/dragon_of_time.py::quest_9_heros_heartbeat` memanggil `seven_deadly_dragons.envy` (port `Core7DD.Envy`, 5983-6005) sebelum hunt `Key of Envy`.
+- [x] `4614` Act 5 Complete -> `bot/LR/core_lr.py::conquest_wreath` dan `bot/dragon_of_time/dragon_of_time.py::quest_1_ancient_secrets` memanggil `crux_ship.story_line` (port `Story/CruxShip.cs::StoryLine`, 4598-4614, termasuk cutscene dan packet 4601/4602).
+- [x] `899` Tracking Down Nythera -> `bot/dragon_of_time/dragon_of_time.py::quest_2_train_yourself` memanggil `nythera_saga.do_all` (port `Northlands`, `KingCoal`, `Swallowed`, `BlindingSnow` 437-900, `Void` 901-904) sebelum hunt `Nythera's Patience`.
 
 ## Pending: story counterpart belum ada di Python
 
-- [ ] `4614` Act 5 Complete -> `bot/LR/core_lr.py` dan `bot/dragon_of_time/dragon_of_time.py::quest_1_ancient_secrets` belum bisa preflight. Story Skua: `Story/CruxShip.cs::StoryLine`.
-- [ ] `899` Tracking Down Nythera -> `bot/dragon_of_time/dragon_of_time.py::quest_2` belum bisa preflight. Story Skua: `Story/NytheraSaga.cs::BlindingSnow`.
+Tidak ada.
 
 ## Catatan
 
