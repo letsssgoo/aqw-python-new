@@ -1676,12 +1676,6 @@ async def assisting_drudgen(cmd: Command, item: str = "Any",
     """Quest 5816 (and the daily 3826) for Fiend Tokens.
 
     Needs ``Drudgen the Assistant``, ``Twin Blade of Nulgath`` and membership.
-
-    Note:
-        The C# calls ``Bot.Quests.UpdateQuest(3824)``, which writes a quest
-        slot value on the client to unlock the next link.  That has no
-        counterpart here, so it is skipped: the following ``IsAvailable`` check
-        is reproduced by trying to accept 3826 and seeing whether it lands.
     """
     if (await cmd.has_item(item, quant)
             or not await cmd.has_item("Drudgen the Assistant")
@@ -1699,6 +1693,8 @@ async def assisting_drudgen(cmd: Command, item: str = "Any",
                         monster_name="*", is_temp=False)
         await hunt_item(cmd, "Fiend Seal", 10, "shadowblast", cell="r13",
                         pad="Left", monster_name="*", is_temp=False)
+        from bot.story.lordsofchaos.core13loc import extra
+        await extra(cmd)
 
         await cmd.ensure_accept_quest(3826)
         if cmd.get_loaded_quest(3826) is not None and not await cmd.has_item_id(25026):

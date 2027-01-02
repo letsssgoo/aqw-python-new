@@ -2177,6 +2177,27 @@ async def lionfang(cmd: Command) -> None:
     await kill_quest(cmd, 2814, "stormtemple", "Chaos Lord Lionfang")
 
 
+async def extra(cmd: Command) -> None:
+    if await cmd.is_completed_before(3824):
+        return
+    await chain_quest(cmd, 3812)
+    await chain_quest(cmd, 3813)
+    await chain_quest(cmd, 3814)
+    await equip_class(cmd)
+    for quest_id, qty in ((3815, 3), (3816, 3), (3817, 3), (3818, 3),
+                          (3819, 2), (3820, 5)):
+        if not await quest_progression(cmd, quest_id):
+            await cmd.ensure_accept_quest(quest_id)
+            await hunt_item(cmd, "Enemy Defeated", qty, "falcontower",
+                            monster_name="Sir Knight")
+            await cmd.ensure_turn_in_quest(quest_id)
+    await equip_class(cmd, solo=True)
+    await kill_quest(cmd, 3821, "falcontower", "DragonLord")
+    await kill_quest(cmd, 3822, "falcontower", "Dragon Drakath")
+    await kill_quest(cmd, 3823, "falcontower", "Sepulchure")
+    await kill_quest(cmd, 3824, "falcontower", "Alteon")
+
+
 # ---------------------------------------------------------------------------
 # Complete13LOC
 # ---------------------------------------------------------------------------
@@ -2207,7 +2228,7 @@ async def complete13loc(cmd: Command, with_extras: bool = False) -> None:
     Args:
         cmd (Command): Facade to act through.
         with_extras (bool): The reference's ``withExtras`` -- ``KhasaandaTroll``
-            and ``Extra`` after the main chain, neither of them ported.
+            and ``Extra`` after the main chain.
     """
     for name, segment in SEGMENTS:
         if segment is None:
@@ -2217,8 +2238,8 @@ async def complete13loc(cmd: Command, with_extras: bool = False) -> None:
         await segment(cmd)
 
     if with_extras:
-        cmd.bot.log("[13loc] KhasaandaTroll and Extra are not ported; "
-                    "withExtras ran the main chain only.")
+        cmd.bot.log("[13loc] KhasaandaTroll is not ported; running Extra.")
+        await extra(cmd)
 
 
 async def main(cmd: Command):

@@ -8,10 +8,6 @@ whole set) is in hand.  One pass is:
 * 500,000 gold and the ``Fiend Cloak of Nulgath`` from shop 68 in
   ``/tercessuinotlim``;
 * turn in 5982 with the chosen reward.
-
-The reference also writes ``Bot.Quests.UpdateQuest(4055)`` before hunting --
-a client-side quest-slot write this engine has no packet for; the quest is
-accepted instead and that difference is said out loud.
 """
 from typing import Optional
 
@@ -19,6 +15,7 @@ from bot.core_bots import buy_item, quest_rewards
 from bot.core_farms import farm_gold
 from bot.nation.core_nation import (farm_blood_gem, farm_gem_of_nulgath,
                                     farm_uni13_quest)
+from bot.story.fire_island import embersea
 from core.command import Command
 from templates.hunt import hunt_item
 
@@ -67,8 +64,7 @@ async def get_spartan(cmd: Command, item: Optional[str] = None) -> None:
         await farm_uni13_quest(cmd, 1)
         await farm_blood_gem(cmd, 5)
         await farm_gem_of_nulgath(cmd, 10)
-        cmd.bot.log("[spartan] Bot.Quests.UpdateQuest(4055) has no packet "
-                    "here; the quest is accepted instead.")
+        await embersea(cmd)
         await hunt_item(cmd, DROP, 1, MAP, monster_name=MONSTER,
                         is_temp=False)
         # ``Core.JumpWait()``: jump to the pane's own cell so the auto-aggro

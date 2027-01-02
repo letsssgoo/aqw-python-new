@@ -27,6 +27,7 @@ from bot.story.dragonfable_origins import do_all as dragonfable_origins_all
 from bot.story.lordsofchaos.core13loc import lionfang
 from bot.story.nation.citadel_ruins import (murrys_quests,
                                             polishs_quests_citadel_ruins)
+from bot.story.queen_of_monsters.living_dungeon import living_dungeon_story
 from core.command import Command
 from templates.hunt import hunt_item
 
@@ -131,6 +132,7 @@ async def _q7159(cmd: Command) -> None:
     await equip_class(cmd, solo=True)
     await hunt_item(cmd, "Gaiazor's Cornerstone", 1, "gaiazor",
                     monster_name="Gaiazor", is_temp=False)
+    await living_dungeon_story(cmd)
     await cmd.sleep(2000)
     await hunt_item(cmd, "Dakka's Crystal", 1, "treetitanbattle",
                     monster_name="Dakka the Dire Dragon", is_temp=False)
