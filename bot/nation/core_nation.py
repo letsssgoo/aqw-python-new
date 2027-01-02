@@ -91,6 +91,7 @@ from bot import core_bots as _core_bots
 from bot.core_advanced import farm_quest_reward
 from bot.core_bots import buy_item
 from bot.core_farms import (farm_experience, farm_faction, farm_gold)
+from bot.story.battle_under import battle_under_d
 from core.command import Command
 from model.quest import Quest
 from templates.hunt import DEFAULT_SKILL_LIST, hunt_item, kill_quest
@@ -1715,6 +1716,7 @@ async def feed_the_fiend(cmd: Command, item: str = "Fiend Token",
     if await cmd.has_item(item, quant) or not cmd.get_player().is_member:
         return
     cmd.add_drop(item)
+    await battle_under_d(cmd)
     await cmd.register_quest(3053)
     await equip_class(cmd, solo=True)
 

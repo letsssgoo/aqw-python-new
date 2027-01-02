@@ -899,6 +899,9 @@ async def quest_9_heros_heartbeat(cmd: Command, check_green: bool = False):
         log_info(f"Quest {quest_id} is not green. Skipping.")
         return
 
+    from bot.story.lordsofchaos.core13loc import hero
+    await hero(cmd)
+
     req_items = [
         "Mysterious Egg",
         "Blade of Awe",

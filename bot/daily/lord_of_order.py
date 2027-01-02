@@ -24,6 +24,7 @@ from bot.core_bots import (ensure_complete_choose, equip_class, kill_kitsune,
 from bot.core_farms import farm_experience, fishing_rep
 from bot.script_log import ScriptLog
 from bot.story.dragonfable_origins import do_all as dragonfable_origins_all
+from bot.story.lordsofchaos.core13loc import lionfang
 from bot.story.nation.citadel_ruins import (murrys_quests,
                                             polishs_quests_citadel_ruins)
 from core.command import Command
@@ -120,12 +121,7 @@ async def _q7158(cmd: Command) -> None:
                     monster_name="Ultra Chaos Warlord", is_temp=False)
     await hunt_item(cmd, "Chaorrupting Particles", 15, "shadowgates",
                     monster_name="Chaorruption", is_temp=False)
-    # ``Bot.Quests.UpdateQuest(2814)`` is a client write with no counterpart;
-    # 2814 is Lionfang's last quest, which the port completes in 13LoC.
-    if not await cmd.is_completed_before(2814):
-        ScriptLog(cmd, TAG).warning(
-            "quest 2814 (Chaos Lord Lionfang) is not done; its drop may not be "
-            "available yet -- Core13LoC's Lionfang covers it.")
+    await lionfang(cmd)
     await hunt_item(cmd, "Purified Raindrop", 45, "stormtemple",
                     monster_name="Chaos Lord Lionfang", is_temp=False)
 
@@ -135,7 +131,6 @@ async def _q7159(cmd: Command) -> None:
     await equip_class(cmd, solo=True)
     await hunt_item(cmd, "Gaiazor's Cornerstone", 1, "gaiazor",
                     monster_name="Gaiazor", is_temp=False)
-    # ``Bot.Quests.UpdateQuest(4361)`` -- client write, no counterpart here.
     await cmd.sleep(2000)
     await hunt_item(cmd, "Dakka's Crystal", 1, "treetitanbattle",
                     monster_name="Dakka the Dire Dragon", is_temp=False)
