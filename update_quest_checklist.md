@@ -16,14 +16,14 @@ Aturan:
 - [x] `4361` Mind Games -> `bot/daily/lord_of_order.py` memanggil `living_dungeon.living_dungeon_story` (port `LivingDungeonStory`, 4348-4384).
 - [x] `3824` Defeat Alteon -> `bot/nation/core_nation.py::assisting_drudgen` memanggil `core13loc.extra` (port `Core13LoC.Extra`, 3812-3824); `complete13loc(with_extras=True)` sekarang menjalankan `extra`.
 - [x] `4055` Light the Flame -> `bot/nation/various/void_spartan.py` memanggil `fire_island.embersea` (port `CoreFireisland.Embersea`, 4054-4056); alur `prime_fiend_shard.py::get_spartan` ikut terbantu.
+- [x] `5807` Clear the Treeants -> `bot/enhancements/absolution.py` memanggil `queen_of_monsters.the_destroyer.the_destroyer` (port `CoreQOM.TheDestroyer`, 5791-5847).
+- [x] `2060` Fives Times the Fury -> `bot/LR/core_lr.py::revenant_spellscroll` memanggil `doomwood.necropolis_dungeon` (port `CoreDoomwood.NecropolisDungeon`, 2044-2061).
 
 ## Pending: story counterpart belum ada di Python
 
-- [ ] `2060` Fives Times the Fury -> `bot/LR/core_lr.py` belum bisa preflight. Story Skua: `Story/Doomwood/CoreDoomwood.cs::NecropolisDungeon`.
 - [ ] `4614` Act 5 Complete -> `bot/LR/core_lr.py` dan `bot/dragon_of_time/dragon_of_time.py::quest_1_ancient_secrets` belum bisa preflight. Story Skua: `Story/CruxShip.cs::StoryLine`.
 - [ ] `899` Tracking Down Nythera -> `bot/dragon_of_time/dragon_of_time.py::quest_2` belum bisa preflight. Story Skua: `Story/NytheraSaga.cs::BlindingSnow`.
 - [ ] `6000` Argo's Not Stopping Us! -> alur `GetMysteriousEgg` di `bot/dragon_of_time/dragon_of_time.py::quest_9_heros_heartbeat` belum bisa preflight. Story Skua: `Story/7DeadlyDragons/Core7DD.cs::Envy`.
-- [ ] `5807` Clear the Treeants -> `bot/enhancements/absolution.py` belum bisa preflight. Story Skua: `Story/QueenofMonsters/CoreQOM.cs::TheDestroyer` (quest akhir `5847`).
 - [ ] `8564` Place the Lure -> `bot/story/hollowborn/CoreHollowborn.py::Shadowrealm` belum lengkap sampai quest `9788`; story Skua: `Story/Legion/DageRecruit.cs` / `Story/Legion/DarkWarLegionandNation.cs`.
 - [ ] `9986` Isa, Reversed - Realized -> bagian `DawnSanctum` di `Story/Hollowborn/CoreHollowbornStory.cs` belum diporting ke `bot/story/hollowborn/CoreHollowborn.py`.
 

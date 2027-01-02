@@ -1,5 +1,6 @@
 from core.bot import Bot
 from core.command import Command
+from bot.story.doomwood import necropolis_dungeon
 from templates.hunt import hunt_item
 
 async def revenant_spellscroll(cmd: Command, qty: int = 20):
@@ -17,6 +18,7 @@ async def revenant_spellscroll(cmd: Command, qty: int = 20):
     cmd.add_drop(list_items)
 
     cmd.farming_logger(item_name, qty)
+    await necropolis_dungeon(cmd)
 
     item_to_farm = [
         {"item_name": "Aeacus Empowered", "qty": 50, "map_name": "judgement", "cell": "r10a", "pad": "Left", "is_solo": True},

@@ -10,6 +10,7 @@
 from bot.core_advanced import buy_item
 from bot.core_bots import equip_class
 from bot.core_farms import blacksmithing_rep, farm_experience, good_rep
+from bot.story.queen_of_monsters.the_destroyer import the_destroyer
 from core.command import Command
 from templates.hunt import hunt_item
 
@@ -48,6 +49,7 @@ async def absolution(cmd: Command, use_gold: bool = USE_GOLD) -> None:
             sigil -= credit
 
     await equip_class(cmd)
+    await the_destroyer(cmd)
     await hunt_item(cmd, SLIMED_SIGIL, sigil, "charredpath", cell="r5",
                     pad="Left", monster_name="Plague Spreader", is_temp=False)
 
