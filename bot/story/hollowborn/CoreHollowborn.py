@@ -1,5 +1,7 @@
 from core.bot import Bot
 from core.command import Command
+from bot.core_bots import equip_class
+from bot.story.legion.dage_recruit import dage_recruit
 from templates.hunt import kill_quest, quest_item_req, hunt_item
 
 async def Trygve(cmd: Command):
@@ -142,18 +144,45 @@ async def Shadowrealm(cmd: Command):
     quest = 9783
     await cmd.accept_quest_bulk(quest, 10)
 
-    # The First Crumb (9783)
     if await cmd.is_green_quest(9783):
-        await kill_quest(9783, "bonecastle", "Undead Guard")
+        await kill_quest(cmd, 9783, "bonecastle", "Undead Guard")
 
-    # Return to Lifeblood (9784)
     if await cmd.is_green_quest(9784):
-        await kill_quest(9784, "lycan", "Sanguine")
+        await kill_quest(cmd, 9784, "lycan", "Sanguine")
 
-    # Nohairatu (9785)
     if await cmd.is_green_quest(9785):
-        await kill_quest(9785, "umbral", "Rapaxi")
+        await kill_quest(cmd, 9785, "umbral", "Rapaxi")
 
-    # Bony Hodgepodge (9786)
     if await cmd.is_green_quest(9786):
-        await kill_quest(9786, "battleundera", "Bone Terror")
+        await kill_quest(cmd, 9786, "battleundera", "Bone Terror")
+
+    if await cmd.is_green_quest(9787):
+        await cmd.ensure_accept_quest(9787)
+        await hunt_item(cmd, "Marred Armor Piece", 1, "shadowrise",
+                        cell="r15", pad="Left",
+                        monster_name="Infernal Warrior")
+        await cmd.ensure_turn_in_quest(9787)
+
+    if await cmd.is_green_quest(9788):
+        await dage_recruit(cmd)
+        await equip_class(cmd, solo=True)
+        await kill_quest(cmd, 9788, "dagerecruit", "Nuckelavee")
+
+    if await cmd.is_green_quest(9790):
+        await equip_class(cmd, solo=True)
+        await kill_quest(cmd, 9790, "darkally", "Underfiend")
+
+    if await cmd.is_green_quest(9791):
+        await equip_class(cmd, solo=True)
+        await kill_quest(cmd, 9791, "yasaris", "Avatar of Anubyx")
+
+    if await cmd.is_green_quest(9792):
+        await equip_class(cmd, solo=True)
+        await kill_quest(cmd, 9792, "wrath", "Gorgorath")
+
+    if await cmd.is_green_quest(9793):
+        await cmd.ensure_accept_quest(9793)
+        while cmd.is_not_in_map("greed"):
+            await cmd.join_map("greed")
+        await cmd.get_map_item(13314)
+        await cmd.ensure_turn_in_quest(9793)
