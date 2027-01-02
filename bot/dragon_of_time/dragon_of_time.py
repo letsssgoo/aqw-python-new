@@ -5,6 +5,7 @@ from core.bot import Bot
 from core.command import Command
 from templates.hunt import hunt_item, kill_quest
 from bot.darkon_mats.core_darkon_mats import darkons_receipts_arcangrove
+from bot.story.seven_deadly_dragons import envy
 
 DOT_CLASS_NAME = "Dragon of Time"
 
@@ -947,6 +948,7 @@ async def quest_9_heros_heartbeat(cmd: Command, check_green: bool = False):
         if not cmd.is_in_inventory("Key of Lust"):
             await hunt_item(cmd, "Key of Lust", 1, "lust", monster_name="Lascivia", farming_logger=True)
         if not cmd.is_in_inventory("Key of Envy"):
+            await envy(cmd)
             await hunt_item(cmd, "Key of Envy", 1, "maloth", monster_name="Maloth", farming_logger=True)
         if not cmd.is_in_inventory("Key of Wrath"):
             await hunt_item(cmd, "Key of Wrath", 1, "wrath", monster_name="Gorgorath", farming_logger=True)

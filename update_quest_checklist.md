@@ -19,13 +19,13 @@ Aturan:
 - [x] `5807` Clear the Treeants -> `bot/enhancements/absolution.py` memanggil `queen_of_monsters.the_destroyer.the_destroyer` (port `CoreQOM.TheDestroyer`, 5791-5847).
 - [x] `2060` Fives Times the Fury -> `bot/LR/core_lr.py::revenant_spellscroll` memanggil `doomwood.necropolis_dungeon` (port `CoreDoomwood.NecropolisDungeon`, 2044-2061).
 - [x] `8564` Place the Lure -> `bot/story/hollowborn/CoreHollowborn.py::Shadowrealm` sekarang lengkap sampai `9793` dan memanggil `legion.dage_recruit.dage_recruit` (port `Story/Legion/DageRecruit.cs`, 8556-8588) sebelum `9788`.
+- [x] `9986` Isa, Reversed - Realized -> `bot/story/hollowborn/CoreHollowborn.py` sekarang mem-port `NeoTower` (9855-9864) dan `DawnSanctum` (9977-9986).
+- [x] `6000` Argo's Not Stopping Us! -> `bot/dragon_of_time/dragon_of_time.py::quest_9_heros_heartbeat` memanggil `seven_deadly_dragons.envy` (port `Core7DD.Envy`, 5983-6005) sebelum hunt `Key of Envy`.
 
 ## Pending: story counterpart belum ada di Python
 
 - [ ] `4614` Act 5 Complete -> `bot/LR/core_lr.py` dan `bot/dragon_of_time/dragon_of_time.py::quest_1_ancient_secrets` belum bisa preflight. Story Skua: `Story/CruxShip.cs::StoryLine`.
 - [ ] `899` Tracking Down Nythera -> `bot/dragon_of_time/dragon_of_time.py::quest_2` belum bisa preflight. Story Skua: `Story/NytheraSaga.cs::BlindingSnow`.
-- [ ] `6000` Argo's Not Stopping Us! -> alur `GetMysteriousEgg` di `bot/dragon_of_time/dragon_of_time.py::quest_9_heros_heartbeat` belum bisa preflight. Story Skua: `Story/7DeadlyDragons/Core7DD.cs::Envy`.
-- [ ] `9986` Isa, Reversed - Realized -> bagian `DawnSanctum` di `Story/Hollowborn/CoreHollowbornStory.cs` belum diporting ke `bot/story/hollowborn/CoreHollowborn.py`.
 
 ## Catatan
 

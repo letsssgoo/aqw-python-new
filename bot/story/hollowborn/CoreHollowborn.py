@@ -1,6 +1,7 @@
 from core.bot import Bot
 from core.command import Command
 from bot.core_bots import equip_class
+from bot.core_story import quest_progression
 from bot.story.legion.dage_recruit import dage_recruit
 from templates.hunt import kill_quest, quest_item_req, hunt_item
 
@@ -186,3 +187,105 @@ async def Shadowrealm(cmd: Command):
             await cmd.join_map("greed")
         await cmd.get_map_item(13314)
         await cmd.ensure_turn_in_quest(9793)
+
+
+async def _goto(cmd: Command, map_name: str) -> None:
+    while cmd.is_still_connected() and cmd.is_not_in_map(map_name):
+        await cmd.join_map(map_name)
+
+
+async def NeoTower(cmd: Command):
+    if await cmd.is_completed_before(9864):
+        return
+    await NeoFortress(cmd)
+    await equip_class(cmd, solo=True)
+
+    for quest_id, monster in (
+        (9855, "Dawn Vindicator Soldier"),
+        (9856, "Vindicator Beast"),
+        (9857, "Vindicator Draconian"),
+    ):
+        if not await quest_progression(cmd, quest_id):
+            await kill_quest(cmd, quest_id, "neotower", monster)
+
+    if not await quest_progression(cmd, 9858):
+        await cmd.ensure_accept_quest(9858)
+        await _goto(cmd, "neotower")
+        await cmd.get_map_item(13581, 1)
+        await hunt_item(cmd, "Tower Key", 1, "neotower",
+                        monster_name="Vindicator Draconian")
+        await cmd.ensure_turn_in_quest(9858)
+
+    for quest_id, monster in (
+        (9859, "Vindicator Assassin"),
+        (9860, "Vindicator BeastTamer"),
+        (9861, "Vindicator Beast"),
+        (9862, "Dawn Vindicator Soldier"),
+    ):
+        if not await quest_progression(cmd, quest_id):
+            await kill_quest(cmd, quest_id, "neotower", monster)
+
+    if not await quest_progression(cmd, 9863):
+        await cmd.ensure_accept_quest(9863)
+        await hunt_item(cmd, "Soldier's Grace", 8, "neotower",
+                        monster_name="Dawn Vindicator Soldier")
+        await hunt_item(cmd, "Beast's Grace", 8, "neotower",
+                        monster_name="Vindicator Beast")
+        await cmd.ensure_turn_in_quest(9863)
+
+    if not await quest_progression(cmd, 9864):
+        await kill_quest(cmd, 9864, "neotower", "Vindicator Priest")
+
+
+async def DawnSanctum(cmd: Command):
+    if await cmd.is_completed_before(9986):
+        return
+    await NeoTower(cmd)
+    await equip_class(cmd)
+
+    for quest_id, monster in (
+        (9977, "Vindicator Soldier"),
+        (9978, "Hollowborn Soldier"),
+    ):
+        if not await quest_progression(cmd, quest_id):
+            await kill_quest(cmd, quest_id, "dawnsanctum", monster)
+
+    if not await quest_progression(cmd, 9979):
+        await cmd.ensure_accept_quest(9979)
+        await _goto(cmd, "dawnsanctum")
+        await cmd.get_map_item(13853, 1)
+        await hunt_item(cmd, "Recruit's Brand", 5, "dawnsanctum",
+                        monster_name="Vindicator Recruit")
+        await cmd.ensure_turn_in_quest(9979)
+
+    for quest_id, monster in (
+        (9980, "Vindicator Hound"),
+        (9982, "Vindicator Draconian"),
+        (9983, "Hollowborn Draconian"),
+    ):
+        if not await quest_progression(cmd, quest_id):
+            await kill_quest(cmd, quest_id, "dawnsanctum", monster)
+
+    if not await quest_progression(cmd, 9981):
+        await cmd.ensure_accept_quest(9981)
+        await _goto(cmd, "dawnsanctum")
+        await cmd.get_map_item(13854, 1)
+        await hunt_item(cmd, "Hollowborn Collar", 6, "dawnsanctum",
+                        monster_name="Hollowborn Hound")
+        await cmd.ensure_turn_in_quest(9981)
+
+    if not await quest_progression(cmd, 9984):
+        await cmd.ensure_accept_quest(9984)
+        await hunt_item(cmd, "Vindicator Talon", 6, "dawnsanctum",
+                        monster_name="Vindicator Draconian")
+        await hunt_item(cmd, "Hollowborn Talon", 6, "dawnsanctum",
+                        monster_name="Hollowborn Draconian")
+        await cmd.ensure_turn_in_quest(9984)
+
+    await equip_class(cmd, solo=True)
+    for quest_id, monster in (
+        (9985, "Grandmaster Gramiel"),
+        (9986, "Celestial Gramiel"),
+    ):
+        if not await quest_progression(cmd, quest_id):
+            await kill_quest(cmd, quest_id, "dawnsanctum", monster)
