@@ -156,7 +156,10 @@ async def _refresh_map(cmd: Command, map_name: str, room_number,
     """
     cmd.bot.log(f"[hunt] {item_name}: {monster_name} is not in {map_name}'s "
                 f"monster list; leaving and re-entering to refresh it")
-    await cmd.join_map("battleon")
+    bounce = "whitemap" if map_name.lower() == "battleon" else "battleon"
+    await cmd.join_map(bounce)
+    if not cmd.is_still_connected():
+        return False
     return await _join_for_hunt(cmd, map_name, room_number, item_name)
 
 
@@ -175,7 +178,7 @@ async def move_to_cell(cmd: Command, cell: str, pad: str,
         saying so -- the caller then skips the hunt instead of looping.
     """
     attempts = 0
-    while cmd.is_not_in_cell(cell):
+    while cmd.is_still_connected() and cmd.is_not_in_cell(cell):
         attempts += 1
         if attempts > CELL_ATTEMPTS:
             cmd.bot.log(f"[hunt] cell {cell} was not reached after "
@@ -188,7 +191,7 @@ async def move_to_cell(cmd: Command, cell: str, pad: str,
                         f"trying again ({attempts}/{CELL_ATTEMPTS})")
         await cmd.jump_cell(cell, pad)
         await cmd.sleep(1000)
-    return not cmd.is_not_in_cell(cell)
+    return cmd.is_still_connected() and not cmd.is_not_in_cell(cell)
 
 
 async def _join_for_hunt(cmd: Command, map_name: str, room_number: int = None,
@@ -284,8 +287,9 @@ async def hunt_item(
             # announces with respawnMon) whose cell only a fresh area packet can
             # bring back -- and leaving and coming back is the only way to force
             # one from here.
-            await _refresh_map(cmd, map_name, room_number, item_name,
-                               monster_name)
+            if not await _refresh_map(cmd, map_name, room_number, item_name,
+                                      monster_name):
+                return
             await cmd.jump_to_monster(monster_name, most_monster)
 
     if farming_logger:
@@ -341,7 +345,12 @@ async def hunt_item(
                         f"{cmd.bot.player.CELL} with {held}/{item_qty} and no "
                         f"target; going back to the hunt's spot")
             if cell:
-                await move_to_cell(cmd, cell, pad, item_name)
+                if not await move_to_cell(cmd, cell, pad, item_name):
+                    if not await _refresh_map(cmd, map_name, room_number,
+                                              item_name, monster_name):
+                        return
+                    if not await move_to_cell(cmd, cell, pad, item_name):
+                        return
             elif _has_target(cmd, monster_name) and looks < REJOIN_AFTER_LOOKS:
                 # The map still lists the target, so the player is simply not
                 # in its cell: walking is enough, no need to bounce the map.
@@ -350,8 +359,9 @@ async def hunt_item(
                 # Either the list has no match, or walking to it twice did not
                 # help -- the list itself is stale, and only a fresh area
                 # packet rewrites it.
-                await _refresh_map(cmd, map_name, room_number, item_name,
-                                   monster_name)
+                if not await _refresh_map(cmd, map_name, room_number, item_name,
+                                          monster_name):
+                    return
                 await cmd.jump_to_monster(monster_name, most_monster)
             continue
         playerclass = cmd.get_equipped_class()
